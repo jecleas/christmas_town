@@ -85,8 +85,8 @@ fun HubScreen(game: GameState) {
                 EnergyChip(game)
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SoundToggle(if (s.musicOn) "🎵" else "🔇", s.musicOn) { game.toggleMusic() }
-                SoundToggle(if (s.soundOn) "🔔" else "🔕", s.soundOn) { game.toggleSound() }
+                SoundToggle(if (s.musicOn) "🎵" else "🔇", "ic_music", s.musicOn) { game.toggleMusic() }
+                SoundToggle(if (s.soundOn) "🔔" else "🔕", "ic_bell", s.soundOn) { game.toggleSound() }
             }
         }
 
@@ -103,8 +103,8 @@ fun HubScreen(game: GameState) {
                 if (s.paidToday) "📋 Jobs ✅" else "📋 Jobs ${game.jobsDone}/${s.jobs.size}",
                 if (s.paidToday) Pal.green else Pal.red, 14, Modifier.weight(1f),
             ) { game.showJobs = true }
-            CornerButton("📅", Pal.darkRed, if (game.adventDay > 0 && !game.adventOpenedThisYear.containsAll((1..game.adventDay).toList())) "!" else null) { game.go(Place.Advent) }
-            CornerButton("📒", Pal.purple, game.newStickers.takeIf { it > 0 }?.toString()) { game.go(Place.Stickers) }
+            CornerButton("📅", "ic_advent", Pal.darkRed, if (game.adventDay > 0 && !game.adventOpenedThisYear.containsAll((1..game.adventDay).toList())) "!" else null) { game.go(Place.Advent) }
+            CornerButton("📒", "ic_stickers", Pal.purple, game.newStickers.takeIf { it > 0 }?.toString()) { game.go(Place.Stickers) }
             Btn("💤 Sleep", Pal.night, 14, Modifier.weight(1f)) { if (s.paidToday) game.sleep() else confirmSleep = true }
         }
     }
@@ -147,16 +147,17 @@ private fun IconColumn(game: GameState, side: Side, modifier: Modifier) {
 }
 
 @Composable
-private fun CornerButton(icon: String, color: Color, badge: String?, onClick: () -> Unit) {
+private fun CornerButton(icon: String, art: String, color: Color, badge: String?, onClick: () -> Unit) {
     Box {
-        Btn(icon, color, 18, Modifier.width(50.dp), onClick = onClick)
+        if (Art.has(art)) Box(Modifier.size(52.dp, 46.dp).squish { Audio.play(Sfx.Tap); onClick() }.panel(Color.White, color, 18.dp), contentAlignment = Alignment.Center) { Px(art, 36.dp) }
+        else Btn(icon, color, 18, Modifier.width(50.dp), onClick = onClick)
         if (badge != null) Txt(badge, 12, Color.White, modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp).background(Pal.red, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
     }
 }
 
 @Composable
-private fun SoundToggle(icon: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(34.dp, 30.dp).squish(onClick = onClick).panel(if (on) Color.White else hex(0xD5DBE6)), contentAlignment = Alignment.Center) { Txt(icon, 14) }
+private fun SoundToggle(icon: String, art: String, on: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(34.dp, 30.dp).squish(onClick = onClick).panel(if (on) Color.White else hex(0xD5DBE6)), contentAlignment = Alignment.Center) { if (Art.has(art)) Px(art, 22.dp, alpha = if (on) 1f else 0.35f) else Txt(icon, 14) }
 }
 
 /** What the little badge on each icon says: "!" = something to do, "✓" = done, "🔒" = locked. */

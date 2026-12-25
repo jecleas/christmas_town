@@ -221,6 +221,10 @@ fun GameApp(game: GameState) {
         }
         LaunchedEffect(song) { Audio.music(song) }
         Box(Modifier.fillMaxSize().background(backgroundFor(bgPlace))) {
+            if (bgPlace in listOf(null, Place.Friends, Place.Closet, Place.Snacks, Place.Advent)) {
+                Backdrop("bg_night")
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Pal.night.copy(alpha = 0.55f), Pal.night.copy(alpha = 0.12f)))))
+            }
             Snow(game.now, count = if (bgPlace in darkPlaces) 50 else 20)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val scale = minOf(maxWidth / STAGE_W, maxHeight / MIN_STAGE_H)
