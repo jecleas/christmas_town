@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -146,9 +147,10 @@ private fun Feast(game: GameState, guests: List<Npc>, onEnd: () -> Unit) {
         if (game.picnicInPark) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(hex(0xA9D3F5), hex(0xF4FAFF)))))
             Backdrop("bg_park"); Snow(game.now, count = 24)
-        } else Canvas(Modifier.fillMaxSize()) { val r = rooms.first(); paintRoom(hex(r.wall), hex(r.stripe), h * 0.5f * density, game.now) }
+        } else Canvas(Modifier.fillMaxSize()) { val r = rooms.first(); roomPicture(hex(r.wall), hex(r.stripe), h * 0.5f * density, game.now) }
         val mid = h * 0.60f
-        Canvas(Modifier.fillMaxSize()) { blanket(mid) }
+        if (Art.has("blanket")) androidx.compose.foundation.Image(Sprites.named("blanket"), null, Modifier.offset((-34).dp, (mid - 14).dp).requiredSize((w + 68).dp, (h - mid + 40).dp), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        else Canvas(Modifier.fillMaxSize()) { blanket(mid) }
 
         // everyone sitting together
         val n = guests.size + 1

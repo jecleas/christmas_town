@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,7 +54,7 @@ fun Backdrop(name: String, modifier: Modifier = Modifier) {
 }
 
 private enum class MartStep { Shelves, Scan, Paid }
-private const val SHELF_W = 330f
+private const val SHELF_W = 352f
 
 @Composable
 fun MarketScreen(game: GameState) {
@@ -115,8 +117,9 @@ fun RoundArrow(t: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun ShelfUnit(a: Aisle, height: Float, board: DragBoard<Snack>, dropY: Float, add: (Snack) -> Unit) {
-    val edge = lerp(a.color, Pal.ink, 0.28f)
     val items = remember(a) { Snack.entries.filter { it.aisle == a }.chunked(2) }
+    if (Art.has(a.shelf)) { PaintedShelf(a, items, height, board, dropY, add); return }
+    val edge = lerp(a.color, Pal.ink, 0.28f)
     val rowH = (height - 62f) / items.size
     Column(Modifier.size(SHELF_W.dp, height.dp).background(edge, RoundedCornerShape(26.dp)).padding(3.dp).background(a.color, RoundedCornerShape(23.dp)).padding(horizontal = 9.dp)) {
         Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
@@ -145,6 +148,29 @@ private fun ShelfUnit(a: Aisle, height: Float, board: DragBoard<Snack>, dropY: F
     }
 }
 
+/** Gemini's painted shelf: the food stands on its three boards, with a price on each rail. */
+@Composable
+private fun PaintedShelf(a: Aisle, rows: List<List<Snack>>, height: Float, board: DragBoard<Snack>, dropY: Float, add: (Snack) -> Unit) {
+    Box(Modifier.size(SHELF_W.dp, height.dp)) {
+        androidx.compose.foundation.Image(Sprites.named(a.shelf), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        Txt(a.title, 17, Color.White, modifier = Modifier.align(Alignment.TopCenter).offset(y = (height * 0.055f).dp).background(lerp(a.color, Pal.ink, 0.35f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 3.dp))
+        val s = (height * 0.185f).coerceAtMost(116f)
+        rows.forEachIndexed { r, row ->
+            val floor = height * (0.383f + r * 0.2665f)
+            row.forEachIndexed { c, x ->
+                val cx = SHELF_W * (if (c == 0) 0.31f else 0.69f)
+                for (dx in listOf(-25f, 25f)) Px(x.sprite, (s * 0.8f).dp, Modifier.width((s * 0.8f).dp).offset((cx + dx - s * 0.4f).dp, (floor - s * 0.86f).dp), alpha = 0.94f)
+                Box(Modifier.offset((cx - s / 2).dp, (floor - s).dp).size(s.dp), contentAlignment = Alignment.BottomCenter) {
+                    Px(x.sprite, s.dp, Modifier.draggable(board, x, upDownOnly = true, onTap = { add(x) }, onDrop = { if (it.y > dropY - 24) add(x) }), alpha = if (board.held == x) 0.35f else 1f)
+                }
+                Box(Modifier.offset((cx - 70).dp, (floor + height * 0.022f).dp).width(140.dp), contentAlignment = Alignment.Center) {
+                    Txt("${x.title} ${money(x.price)}", 12, Pal.ink, maxLines = 1, modifier = Modifier.background(Color.White, RoundedCornerShape(9.dp)).padding(horizontal = 7.dp, vertical = 1.dp))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DragFront(x: Snack, board: DragBoard<Snack>, dropY: Float, s: Float, add: (Snack) -> Unit) {
     Px(x.sprite, s.dp, Modifier.padding(bottom = 24.dp).draggable(board, x, upDownOnly = true, onTap = { add(x) }, onDrop = { if (it.y > dropY - 24) add(x) }), alpha = if (board.held == x) 0.35f else 1f)
@@ -153,24 +179,16 @@ private fun DragFront(x: Snack, board: DragBoard<Snack>, dropY: Float, s: Float,
 /** The basket with your food peeking out over the edge. Tap something to put it back. */
 @Composable
 private fun BasketFull(basket: List<Snack>, onRemove: (Int) -> Unit) {
-    val edge = hex(0x4E8FC4); val body = hex(0x8CC8EE)
     Box(Modifier.fillMaxSize()) {
-        // back rim and handles
-        Box(Modifier.align(Alignment.TopCenter).offset(y = 58.dp).size(280.dp, 60.dp).background(lerp(body, edge, 0.35f), RoundedCornerShape(20.dp)).border(3.dp, edge, RoundedCornerShape(20.dp)))
+        val img = Sprites.named("basket_front")
+        // the inside of the basket, then the food, then the front of the basket over the top of it
+        androidx.compose.foundation.Image(img, null, Modifier.align(Alignment.BottomCenter).size(284.dp, 150.dp), contentScale = ContentScale.FillBounds)
         basket.forEachIndexed { i, x ->
             val back = i >= 3
-            val cx = if (back) 100f + (i - 3) * 84f else 58f + i * 84f
-            Px(x.sprite, 84.dp, Modifier.offset((cx - 42).dp, (if (back) 8 else 36).dp).graphicsLayer { rotationZ = listOf(-8f, 5f, 9f, -5f, 7f)[i] }.squish { onRemove(i) })
+            val cx = if (back) 101f + (i - 3) * 86f else 64f + i * 81f
+            Px(x.sprite, 84.dp, Modifier.offset((cx - 42).dp, (if (back) 14 else 36).dp).graphicsLayer { rotationZ = listOf(-8f, 5f, 9f, -5f, 7f)[i] }.squish { onRemove(i) })
         }
-        // front of the basket
-        if (Art.has("basket_front")) Px("basket_front", 118.dp, Modifier.align(Alignment.BottomCenter))
-        else Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(284.dp, 96.dp).background(edge, RoundedCornerShape(16.dp, 16.dp, 40.dp, 40.dp)).padding(3.dp).background(Brush.verticalGradient(listOf(lerp(body, Color.White, 0.35f), body)), RoundedCornerShape(14.dp, 14.dp, 38.dp, 38.dp))) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                for (r in 0..2) for (c in 0..10) drawRoundRect(edge.copy(alpha = 0.35f), Offset((18 + c * 23f) * u, (30 + r * 18f) * u), androidx.compose.ui.geometry.Size(13 * u, 9 * u), androidx.compose.ui.geometry.CornerRadius(4 * u))
-                drawRoundRect(Color.White.copy(alpha = 0.55f), Offset(12 * u, 7 * u), androidx.compose.ui.geometry.Size(size.width - 24 * u, 7 * u), androidx.compose.ui.geometry.CornerRadius(4 * u))
-            }
-        }
+        androidx.compose.foundation.Image(img, null, Modifier.align(Alignment.BottomCenter).size(284.dp, 150.dp).drawWithContent { clipRect(top = size.height * 0.30f) { this@drawWithContent.drawContent() } }, contentScale = ContentScale.FillBounds)
     }
 }
 

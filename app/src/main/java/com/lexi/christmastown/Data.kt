@@ -955,7 +955,9 @@ const val MAX_PARTY_GUESTS = 5
 enum class Eat { Bite, Fork, Sip }
 
 enum class Aisle(val title: String, val color: Color) {
-    Sweets("Cookies & Sweets", hex(0xF9A8BE)), Frozen("Ice Cream", hex(0x8CCBF0)), Hot("Noodles & Hot Food", hex(0xF7BE7E)), Drinks("Drinks", hex(0x8FD6BC)),
+    Sweets("Cookies & Sweets", hex(0xF9A8BE)), Frozen("Ice Cream", hex(0x8CCBF0)), Hot("Noodles & Hot Food", hex(0xF7BE7E)), Drinks("Drinks", hex(0x8FD6BC));
+
+    val shelf get() = "shelf_" + name.lowercase()
 }
 
 @Serializable enum class Snack(val title: String, val price: Int, val energy: Int, val sprite: String, val aisle: Aisle, val eat: Eat = Eat.Bite) {

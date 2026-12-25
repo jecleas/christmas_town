@@ -13,8 +13,8 @@ android {
         applicationId = "com.lexi.christmastown"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.17-chibi"
+        versionCode = 18
+        versionName = "0.18-painted"
     }
     buildTypes {
         release {

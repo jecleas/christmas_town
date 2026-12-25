@@ -79,7 +79,9 @@ object Sprites {
 
     /** How big a thing is on the old pixel grid; rooms use this to size furniture. */
     fun grid(name: String): IntSize = when (name) {
-        "garland" -> IntSize(32, 8); "rug" -> IntSize(30, 9); "table" -> IntSize(20, 12)
+        "garland" -> IntSize(32, 8); "rug" -> IntSize(30, 9); "table" -> IntSize(24, 15)
+        "couch" -> IntSize(30, 19); "bed" -> IntSize(30, 22); "fireplace" -> IntSize(28, 23); "armchair" -> IntSize(18, 17)
+        "sled" -> IntSize(20, 12); "presents" -> IntSize(20, 17); "candles" -> IntSize(15, 13); "sleigh" -> IntSize(26, 20); "lamp" -> IntSize(11, 23)
         else -> rows(name).let { r -> IntSize(r.maxOfOrNull { it.length } ?: 16, r.size.coerceAtLeast(1)) }
     }
 

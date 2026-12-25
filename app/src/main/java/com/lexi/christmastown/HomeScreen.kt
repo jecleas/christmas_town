@@ -36,6 +36,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
@@ -105,7 +109,7 @@ fun HubScreen(game: GameState) {
             ) { game.showJobs = true }
             CornerButton("📅", "ic_advent", Pal.darkRed, if (game.adventDay > 0 && !game.adventOpenedThisYear.containsAll((1..game.adventDay).toList())) "!" else null) { game.go(Place.Advent) }
             CornerButton("📒", "ic_stickers", Pal.purple, game.newStickers.takeIf { it > 0 }?.toString()) { game.go(Place.Stickers) }
-            Btn("💤 Sleep", Pal.night, 14, Modifier.weight(1f)) { if (s.paidToday) game.sleep() else confirmSleep = true }
+            Btn(Pal.night, Modifier.weight(1f), onClick = { if (s.paidToday) game.sleep() else confirmSleep = true }) { Px("ic_sleep", 24.dp); Txt("Sleep", 15, Color.White) }
         }
     }
 
@@ -199,7 +203,7 @@ private fun Icon(game: GameState, p: Place) {
         Box {
             Box(Modifier.size(62.dp).panel(Color.White.copy(alpha = 0.92f), p.color, 14.dp), contentAlignment = Alignment.Center) {
                 when (p) {
-                    Place.Closet -> Box(Modifier.size(50.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.TopCenter) { ElfPx(game.s.look, 60.dp) }
+                    Place.Closet -> if (Art.has("ic_closet")) Px("ic_closet", 48.dp) else Box(Modifier.size(50.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.TopCenter) { ElfPx(game.s.look, 60.dp) }
                     Place.Friends -> Box(Modifier.size(50.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.TopCenter) { ElfPx(npcs[1].look, 60.dp) }
                     Place.Stable -> Px(p.sprite, 34.dp)
                     Place.Sleigh -> Px(p.sprite, 28.dp)
@@ -234,12 +238,12 @@ fun RoomScene(game: GameState, floor: Int, hub: Boolean) {
 
         if (hub) {
             // Your mailbox on the wall (Maple brings letters every morning)
-            Box(Modifier.align(Alignment.TopCenter).offset(x = 102.dp, y = 150.dp).squish { game.go(Place.Mail) }) {
+            Box(Modifier.align(Alignment.TopCenter).offset(x = 100.dp, y = (h * 0.475f).dp).squish { game.go(Place.Mail) }) {
                 Px("mailbox", 52.dp)
                 if (game.unreadLetters > 0) Txt("${game.unreadLetters}", 12, Color.White, modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).background(Pal.red, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
             }
             // Your newest photo-booth photo, framed under the window
-            s.photos.firstOrNull()?.let { Box(Modifier.align(Alignment.TopCenter).offset(y = 146.dp)) { PhotoView(game, it, 104.dp) } }
+            s.photos.firstOrNull()?.let { Box(Modifier.align(Alignment.TopCenter).offset(x = (-72).dp, y = (h * 0.475f).dp)) { PhotoView(game, it, 84.dp) } }
             // Friends you invited over stand behind you (tap them to chat)
             s.homeGuests.mapNotNull { n -> npcs.firstOrNull { it.name == n } }.forEachIndexed { i, npc -> HomeGuest(game, npc, i) }
             // Your elf, your main pet and a baby reindeer buddy
@@ -289,6 +293,18 @@ fun RoomScene(game: GameState, floor: Int, hub: Boolean) {
     }
 }
 
+/** The painted living room, gently tinted to the room's own colour, with its floor starting at [floorY]. */
+fun DrawScope.roomPicture(wall: Color, stripe: Color, floorY: Float, now: Long) {
+    if (!Art.has("bg_home")) { paintRoom(wall, stripe, floorY, now); return }
+    val img = Sprites.named("bg_home")
+    val k = maxOf(size.width / img.width, floorY / (img.height * ROOM_FLOOR))
+    val w = img.width * k; val h = img.height * k; val top = floorY - h * ROOM_FLOOR
+    val tint = if (wall == hex(rooms.first().wall)) Color.White else lerp(Color.White, wall, 0.3f)
+    drawImage(img, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(((size.width - w) / 2).toInt(), top.toInt()), dstSize = IntSize(w.toInt() + 1, maxOf(h, size.height - top).toInt() + 1), colorFilter = ColorFilter.tint(tint, BlendMode.Modulate))
+}
+/** Where the floor starts in bg_home. */
+private const val ROOM_FLOOR = 0.71f
+
 /** Wallpaper, a big window with curtains and falling snow, and a honey-coloured wooden floor. */
 fun DrawScope.paintRoom(wall: Color, stripe: Color, floorY: Float, now: Long) {
     val u = density; val w = size.width
@@ -334,7 +350,7 @@ fun RoomBase(wall: Long, stripe: Long, placed: List<Placed>, now: Long) {
         val w = maxWidth.value
         val h = maxHeight.value
         val floorY = h * 0.66f
-        Canvas(Modifier.fillMaxSize()) { paintRoom(hex(wall), hex(stripe), floorY * density, now) }
+        Canvas(Modifier.fillMaxSize()) { roomPicture(hex(wall), hex(stripe), floorY * density, now) }
 
         val pixel = 3.2f
         val items = placed.sortedBy { it.item.spot != Spot.Rug }
