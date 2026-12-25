@@ -13,8 +13,8 @@ android {
         applicationId = "com.lexi.christmastown"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.20-looks"
+        versionCode = 21
+        versionName = "0.21-paperdoll"
     }
     buildTypes {
         release {

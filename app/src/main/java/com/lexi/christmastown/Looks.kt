@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 ) {
     Classic("Classic Elf", 0, "look_classic", true, HairStyle.Long, Outfit.Tunic, Hat.Elf),
     ClassicBoy("Classic Elf", 0, "look_classic_boy", false, HairStyle.Short, Outfit.Tunic, Hat.Elf),
-    Party("Party Dress", 600, "hero", true, HairStyle.Pigtails, Outfit.Dress, Hat.Santa),
+    Party("Party Dress", 600, "look_party", true, HairStyle.Pigtails, Outfit.Dress, Hat.Santa),
     Sleepy("Sleepy Time", 500, "look_sleepy", true, HairStyle.Bun, Outfit.Pajamas, Hat.None),
     Cosy("Cosy Knit", 700, "look_cosy", true, HairStyle.Long, Outfit.Sweater, Hat.Beanie, Accessory.Scarf),
     CosyBoy("Cosy Knit", 700, "look_cosy_boy", false, HairStyle.Short, Outfit.Sweater, Hat.Beanie, Accessory.Scarf),

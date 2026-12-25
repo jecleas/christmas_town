@@ -111,12 +111,11 @@ object Sprites {
     private fun hero(pose: String, look: ElfLook): ImageBitmap {
         val x = look.wearing
         val file = "${x.art}_$pose"
-        if (!Art.has(file)) return named(if (look.girl) "hero_$pose" else "elf_town2")
         val hat = if (look.style == null && look.hat == Hat.Santa) 1 else look.hatColor % ElfColors.clothes.size
         val skin = look.skin % ElfColors.skins.size; val hair = look.hairColor % ElfColors.hairs.size
         val outfit = look.outfitColor % ElfColors.clothes.size; val eye = look.eye % ElfColors.eyes.size
         return cached("$file|$skin|$hair|$outfit|$hat|$eye") {
-            val img = Art.image(file)!!
+            val img = Art.image(file) ?: return@cached null
             ImageBitmap(img.width, img.height).also { out ->
                 CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(out), Size(img.width.toFloat(), img.height.toFloat())) {
                     drawImage(img)
@@ -131,7 +130,7 @@ object Sprites {
                     if (hat != 1) part("hat", soft(ElfColors.clothes[hat]))
                 }
             }
-        }!!
+        } ?: named(file)
     }
 
     fun elf(look: ElfLook, mood: Mood = Mood.Happy): ImageBitmap {
