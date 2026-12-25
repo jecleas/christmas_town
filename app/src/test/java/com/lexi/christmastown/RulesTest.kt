@@ -171,4 +171,19 @@ class RulesTest {
         assertEquals(2, old.floors)
         assertEquals(0L, old.mainPet)
     }
+
+    @Test fun everythingBoughtBeforeLooksIsInALook() {
+        val free = Save()
+        assertTrue(Style.entries.filter { it.price > 0 }.none { it.hasPieceFrom(free) })
+        for (h in HairStyle.entries.filter { it.price > 0 }) assertTrue(h.title, Style.entries.any { it.hair == h && it.hasPieceFrom(free.copy(hair = free.hair + h)) })
+        for (o in Outfit.entries.filter { it.price > 0 }) assertTrue(o.title, Style.entries.any { it.outfit == o && it.hasPieceFrom(free.copy(outfits = free.outfits + o)) })
+        for (h in Hat.entries.filter { it.price > 0 }) assertTrue(h.title, Style.entries.any { it.hat == h && it.hasPieceFrom(free.copy(hats = free.hats + h)) })
+        for (a in Accessory.entries.filter { it.price > 0 }) assertTrue(a.title, Style.entries.any { it.extra == a && it.hasPieceFrom(free.copy(accessories = free.accessories + a)) })
+        // an old save keeps its colours, and gets the look closest to its clothes
+        val old = json.decodeFromString<Save>("""{"name":"Lexi","hats":["None","Elf","Crown"],"look":{"girl":true,"hairStyle":"Long","hairColor":4,"outfit":"Dress","hat":"Crown"}}""")
+        assertEquals(null, old.look.style)
+        assertEquals(4, old.look.hairColor)
+        assertTrue(Style.Royal.hasPieceFrom(old))
+        assertEquals(Style.Royal, old.look.wear(Style.Royal).wearing)
+    }
 }

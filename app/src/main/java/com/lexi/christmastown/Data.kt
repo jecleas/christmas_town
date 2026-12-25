@@ -64,6 +64,8 @@ object ElfColors {
     val hat: Hat = Hat.Elf,
     val hatColor: Int = 1,
     val accessory: Accessory = Accessory.None,
+    /** The complete look being worn (Looks.kt). Empty in old saves, which chose hair, outfit and hat one by one. */
+    val style: Style? = null,
 )
 
 // MARK: - Greenhouse, bakery, workshop, food

@@ -155,7 +155,7 @@ private fun Feast(game: GameState, guests: List<Npc>, onEnd: () -> Unit) {
         // everyone sitting together
         val n = guests.size + 1
         val eh = when (n) { 1 -> 230f; 2 -> 200f; 3 -> 164f; else -> 140f }
-        val ew = eh * SHEET_W / SHEET_H
+        val ew = eh * 5 / 6
         val gap = (w - 16f) / n
         val feet = mid + 34f
         fun mouth(i: Int) = Offset(8f + gap * (i + 0.5f), feet - eh + eh * 0.47f)

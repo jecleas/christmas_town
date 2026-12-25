@@ -39,6 +39,7 @@ sealed interface Overlay {
     val outfits: Set<Outfit> = setOf(Outfit.Tunic),
     val hats: Set<Hat> = setOf(Hat.None, Hat.Elf),
     val accessories: Set<Accessory> = setOf(Accessory.None),
+    val looks: Set<Style> = emptySet(),
     val money: Int = 1000,
     val day: Int = 1,
     val workdays: Int = 0,
@@ -618,10 +619,9 @@ class GameState(private val prefs: SharedPreferences) {
         if (c.unlockLevel > level) { say("${c.title} seeds unlock at Level ${c.unlockLevel} 🔒"); return }
         if (pay(c.seedPrice)) update { copy(seeds = seeds.add(c, 1)) }
     }
-    fun buyHair(h: HairStyle) { if (h !in s.hair && pay(h.price)) { update { copy(hair = hair + h, look = look.copy(hairStyle = h)) }; say("New hairstyle! 💇") } }
-    fun buyOutfit(o: Outfit) { if (o !in s.outfits && pay(o.price)) { update { copy(outfits = outfits + o, look = look.copy(outfit = o)) }; say("Ooh, stylish! 👗") } }
-    fun buyHat(h: Hat) { if (h !in s.hats && pay(h.price)) { update { copy(hats = hats + h, look = look.copy(hat = h)) }; say("Nice hat! 🎩") } }
-    fun buyAccessory(a: Accessory) { if (a !in s.accessories && pay(a.price)) { update { copy(accessories = accessories + a, look = look.copy(accessory = a)) }; say("So cute! ✨") } }
+    /** Free looks, looks you bought, what you're wearing, and every look with a piece you bought before looks existed. */
+    fun owns(x: Style) = x.price == 0 || x in s.looks || x == s.look.wearing || x.hasPieceFrom(s)
+    fun buyLook(x: Style) { if (!owns(x) && pay(x.price)) { update { copy(looks = looks + x + look.wearing, look = look.wear(x)) }; say("Ooh, stylish! 👗") } }
 
     fun setLook(look: ElfLook) = update { copy(look = look) }
 

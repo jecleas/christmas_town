@@ -31,9 +31,33 @@ BG={
 "bg_market":"inside of a tiny pastel mint and pink convenience store: soft blurred plain wall with bunting and snowflakes at the top, shiny pale floor at the bottom, completely empty with no shelves, no products, no people",
 "bg_night":"dreamy snowy Christmas village at dusk seen from far away along the very bottom edge, with a huge smooth soft lavender-to-pink sky with gentle snow filling most of the image",
 }
+LOOK="a sprite sheet of ONE character in four poses, strict 2 columns x 2 rows grid, one full body figure centred in each equal cell with clear empty margins, nothing crossing cells, no grid lines. The attached picture ref.jpg is the main elf girl of the game: draw this character in exactly her style, proportions, tapered face shape, line quality and hand-painted shading, as if by the same illustrator. The character: %s. Every main garment that is described as red is the same warm Christmas red as in ref.jpg, hair is the same chestnut brown, skin the same fair peach, eyes brown. Exactly the same clothes, hair and size in every cell. Top left: %s, eyes open and sparkling, big happy smile. Top right: facing the viewer, arms down and a little out, eyes open, mouth wide open like about to be fed something yummy. Bottom left: same standing pose, happily chewing with both cheeks full, eyes closed in delight, mouth closed. Bottom right: seen from BEHIND, same standing pose, back of the head and clothes, no face. Background: perfectly flat solid pure green #00FF00 everywhere, so no green on the character"
+SAME="THE SAME elf girl as in ref.jpg (same face) but "
+BOY="a cute elf BOY, like her brother, short tousled brown hair, small pointed ears, "
+LOOKS={
+"classic":(SAME+"with long loose wavy hair down over her shoulders, wearing a classic red elf tunic with a zigzag hem and cream collar, brown belt with gold buckle, striped tights, brown curly-toed shoes and a floppy red elf hat with cream fluffy trim and pompom","one hand on her hip, the other waving"),
+"cosy":(SAME+"with long loose hair, wearing a chunky red knitted Christmas jumper with a cream snowflake pattern, a thick cream scarf, dark blue leggings, brown boots and a red knitted beanie with a cream pompom","hugging her own scarf"),
+"reindeer":(SAME+"with a neat chin-length bob haircut, wearing red dungarees over a cream jumper, a collar with a gold jingle bell, brown boots and a headband with brown reindeer antlers, no hat","skipping playfully with one foot up"),
+"snowday":(SAME+"with her hair in a high bun, wearing a puffy red snowsuit with cream fluffy cuffs, cream mittens, brown snow boots and big fluffy cream earmuffs, no hat","both arms thrown up in joy"),
+"sleepy":(SAME+"with her hair in a loose messy bun, wearing cosy red pyjamas with cream polka dots, long sleeves and trousers, and fluffy cream slippers, no hat","cuddling a small teddy bear in one arm"),
+"royal":(SAME+"with long wavy hair, wearing a grand floor-length red princess gown with cream fluffy trim and tiny gold stars, and a sparkling gold crown, no hat","holding her skirt out in a curtsey"),
+"showtime":(SAME+"with a chin-length bob haircut, wearing a red ringmaster tailcoat with gold buttons over a cream shirt with a bow tie, dark shorts, striped tights, brown boots and a tall black top hat with a gold band","one arm out wide presenting a show"),
+"classic_boy":(BOY+"wearing a classic red elf tunic with a zigzag hem and cream collar, brown belt with gold buckle, dark brown trousers, brown curly-toed shoes and a floppy red elf hat with cream fluffy trim and pompom","one hand on his hip, the other waving"),
+"cosy_boy":(BOY+"wearing a chunky red knitted Christmas jumper with a cream snowflake pattern, a cream scarf, dark blue trousers, brown boots and a red knitted beanie with a cream pompom","both thumbs up"),
+"snowday_boy":(BOY+"wearing a puffy red snowsuit with cream fluffy cuffs, cream mittens, brown snow boots and fluffy cream earmuffs, no hat","holding a snowball ready to throw"),
+"reindeer_boy":(BOY+"wearing red dungarees over a cream jumper, a collar with a gold jingle bell, brown boots and a headband with brown reindeer antlers, no hat","jumping with a cheeky grin"),
+}
+MATES="the picture ref.jpg shows nine elf friends in a 3 columns x 3 rows grid. Draw the same nine friends again in the same order and the same grid, each with exactly the same face, hair, clothes, props, colours, pose and size, as if it were the next frame of an animation. The ONLY change: every one of them now has their mouth wide open, like about to be fed something yummy, with happy open eyes. One full body figure centred in each equal cell, nothing crossing cells, no grid lines, no names. Background: perfectly flat solid pure magenta #FF00FF everywhere, exactly like ref.jpg"
+ONE.update({"look_"+k:LOOK%v for k,v in LOOKS.items()})
+ONE.update({"friends_a_open":MATES,"friends_b_open":MATES})
+BACKS=MATES.replace("The ONLY change: every one of them now has their mouth wide open, like about to be fed something yummy, with happy open eyes.","The ONLY change: every one of them has turned around and is seen from BEHIND, standing, showing the back of their hair, hat and clothes, no faces.").replace("props, colours, pose and size","colours and size")
+ONE.update({"friends_a_back":BACKS,"friends_b_back":BACKS})
+def ref(k):
+    if k.startswith("look_") or k in ("hero","friends_a","friends_b"): return W+"/elf4.jpg"
+    return f"{W}/{k[:-5]}/s.img" if k.endswith(("_open","_back")) else W+"/ref.jpg"
 def run(k):
     d=f"{W}/{k}"; os.makedirs(d,exist_ok=True)
-    if k in ONE and os.path.exists(W+"/ref.jpg"): shutil.copy(W+("/elf4.jpg" if k in ("hero","friends_a","friends_b") else "/ref.jpg"),d+"/ref.jpg")
+    if k in ONE and os.path.exists(W+"/ref.jpg"): shutil.copy(ref(k),d+"/ref.jpg")
     if k in S:
         bg,items=S[k]; rows="\n".join(f"Row {r+1}: "+"; ".join(x.split("|")[0] for x in items[r*3:r*3+3])+"." for r in range(3))
         t=f"TASK: use your image generation tool to make ONE square image (1:1), a sprite sheet called sheet. Exactly 9 separate objects in a strict 3 columns x 3 rows grid, one centred in each equal cell with wide empty margins, nothing touching or crossing cells, no grid lines, no shadows on the background. Background: perfectly flat solid {bg} everywhere.\n{rows}\nDo only this, with one image, then stop. Do NOT run any shell commands, do not inspect, copy, convert or edit files; the generated image itself is the deliverable."

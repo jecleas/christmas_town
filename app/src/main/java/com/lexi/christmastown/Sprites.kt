@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 
+/** What an elf's face is doing. */
+enum class Mood { Happy, Open, Chew }
+
 /** Loads the pixel art from assets/sprites.txt and turns it into crisp little bitmaps. */
 object Sprites {
     private val palette = HashMap<Char, Int>()
@@ -104,32 +107,41 @@ object Sprites {
     private fun friendArt(look: ElfLook): String? =
         npcs.firstOrNull { it.look == look }?.let { "elf_" + it.name.removePrefix("Mr. ").lowercase() }?.takeIf { Art.has(it) }
 
-    /** Your elf is painted wearing pigtails, a party dress and a floppy hat; other clothes are still drawn in code for now. */
-    private fun heroPainted(look: ElfLook) = Art.has("hero_happy") && look.hairStyle == HairStyle.Pigtails && look.outfit == Outfit.Dress &&
-        (look.hat == Hat.Elf || look.hat == Hat.Santa) && look.accessory == Accessory.None
-
-    /** The painted elf in your colours: the hat, dress, hair and skin are repainted one by one, and the brush strokes stay. */
+    /** Your elf's look in your colours: the hat, clothes, hair, skin and eyes are repainted one by one, and the brush strokes stay. */
     private fun hero(pose: String, look: ElfLook): ImageBitmap {
-        val img = named("hero_$pose")
-        return paint("hero|$pose|${look.skin}|${look.hairColor}|${look.outfitColor}|${look.hat == Hat.Santa}|${look.hatColor}", img.width, img.height) {
-            drawImage(img)
-            fun part(name: String, c: Color) = drawImage(named("hero_${pose}_$name"), colorFilter = ColorFilter.tint(c, BlendMode.Modulate))
-            fun soft(c: Color) = androidx.compose.ui.graphics.lerp(c, Color.White, 0.1f)
-            if (look.skin % ElfColors.skins.size != 0) part("skin", ElfColors.skins[look.skin % ElfColors.skins.size])
-            if (look.hairColor % ElfColors.hairs.size != 0) part("hair", if (look.hairColor == 1) Color(0xFF4A4258) else soft(ElfColors.hairs[look.hairColor % ElfColors.hairs.size]))
-            if (look.outfitColor % ElfColors.clothes.size != 1) part("dress", soft(ElfColors.clothes[look.outfitColor % ElfColors.clothes.size]))
-            if (look.hat != Hat.Santa && look.hatColor % ElfColors.clothes.size != 1) part("hat", soft(ElfColors.clothes[look.hatColor % ElfColors.clothes.size]))
-        }
+        val x = look.wearing
+        val file = "${x.art}_$pose"
+        if (!Art.has(file)) return named(if (look.girl) "hero_$pose" else "elf_town2")
+        val hat = if (look.style == null && look.hat == Hat.Santa) 1 else look.hatColor % ElfColors.clothes.size
+        val skin = look.skin % ElfColors.skins.size; val hair = look.hairColor % ElfColors.hairs.size
+        val outfit = look.outfitColor % ElfColors.clothes.size; val eye = look.eye % ElfColors.eyes.size
+        return cached("$file|$skin|$hair|$outfit|$hat|$eye") {
+            val img = Art.image(file)!!
+            ImageBitmap(img.width, img.height).also { out ->
+                CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(out), Size(img.width.toFloat(), img.height.toFloat())) {
+                    drawImage(img)
+                    // the layers aren't kept in memory, only the finished elf is
+                    fun part(name: String, c: Color) { Art.image("${file}_$name")?.let { drawImage(it, colorFilter = ColorFilter.tint(c, BlendMode.Modulate)) } }
+                    fun soft(c: Color) = androidx.compose.ui.graphics.lerp(c, Color.White, 0.1f)
+                    // the first skin, hair and eye colours and red clothes are how it was painted
+                    if (skin != 0) part("skin", ElfColors.skins[skin])
+                    if (eye != 0) part("eyes", ElfColors.eyes[eye])
+                    if (hair != 0) part("hair", if (hair == 1) Color(0xFF4A4258) else soft(ElfColors.hairs[hair]))
+                    if (outfit != 1) part("dress", soft(ElfColors.clothes[outfit]))
+                    if (hat != 1) part("hat", soft(ElfColors.clothes[hat]))
+                }
+            }
+        }!!
     }
 
     fun elf(look: ElfLook, mood: Mood = Mood.Happy): ImageBitmap {
-        friendArt(look)?.let { a -> return named(a + "_" + mood.name.lowercase()).takeIf { Art.has(a + "_" + mood.name.lowercase()) } ?: named(a) }
-        if (heroPainted(look)) return hero(mood.name.lowercase(), look)
-        return paint("elf|$look|$mood", 300, 360) { drawChibiElf(look, mood = mood) }
+        val pose = mood.name.lowercase()
+        friendArt(look)?.let { a -> return named(if (Art.has("${a}_$pose")) "${a}_$pose" else a) }
+        return hero(pose, look)
     }
 
-    /** The same elf seen from behind (everybody shares one painting, in their own colours). */
-    fun elfBack(look: ElfLook): ImageBitmap = if (Art.has("hero_back")) hero("back", look) else paint("elfback|$look", 300, 360) { drawChibiElf(look, back = true) }
+    /** The same elf seen from behind (friends borrow your elf's paintings, in their own colours). */
+    fun elfBack(look: ElfLook): ImageBitmap = hero("back", look)
 
     // MARK: Reindeer (with their decorations)
 

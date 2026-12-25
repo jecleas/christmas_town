@@ -13,8 +13,8 @@ android {
         applicationId = "com.lexi.christmastown"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.19-elves"
+        versionCode = 20
+        versionName = "0.20-looks"
     }
     buildTypes {
         release {

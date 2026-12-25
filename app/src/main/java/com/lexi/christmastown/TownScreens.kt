@@ -93,7 +93,7 @@ private fun hearts(n: Int) = "💖".repeat(n) + "🤍".repeat((5 - n).coerceAtLe
 
 // MARK: - Shop
 
-private enum class ShopTab(val title: String) { Clothes("👗 Clothes"), Hair("💇 Hair"), Furniture("🛋️ Furniture"), Decor("🎄 Decor"), Food("🍎 Food & Seeds") }
+private enum class ShopTab(val title: String) { Clothes("👗 Looks"), Furniture("🛋️ Furniture"), Decor("🎄 Decor"), Food("🍎 Food & Seeds") }
 
 @Composable
 fun ShopScreen(game: GameState) {
@@ -109,12 +109,7 @@ fun ShopScreen(game: GameState) {
         }
         val cards: List<@Composable () -> Unit> = when (tab) {
             ShopTab.Clothes ->
-                Outfit.entries.filter { it.price > 0 }.map { o -> @Composable { WearCard(o.title, o.price, Sprites.elf(s.look.copy(outfit = o)), o in s.outfits, s.look.outfit == o, { game.buyOutfit(o) }) { game.setLook(s.look.copy(outfit = o)) } } } +
-                    Hat.entries.filter { it.price > 0 }.map { h -> @Composable { WearCard(h.title, h.price, Sprites.elf(s.look.copy(hat = h)), h in s.hats, s.look.hat == h, { game.buyHat(h) }) { game.setLook(s.look.copy(hat = h)) } } } +
-                    Accessory.entries.filter { it.price > 0 }.map { a -> @Composable { WearCard(a.title, a.price, Sprites.elf(s.look.copy(accessory = a)), a in s.accessories, s.look.accessory == a, { game.buyAccessory(a) }) { game.setLook(s.look.copy(accessory = a)) } } }
-            ShopTab.Hair -> HairStyle.entries.filter { it.price > 0 }.map { h ->
-                @Composable { WearCard(h.title, h.price, Sprites.elf(s.look.copy(hairStyle = h, hat = Hat.None)), h in s.hair, s.look.hairStyle == h, { game.buyHair(h) }) { game.setLook(s.look.copy(hairStyle = h)) } }
-            }
+                Style.entries.filter { it.painted && it.price > 0 }.map { x -> @Composable { WearCard(x.title, x.price, Sprites.elf(s.look.wear(x)), game.owns(x), s.look.wearing == x, { game.buyLook(x) }) { game.setLook(s.look.wear(x)) } } }
             ShopTab.Furniture -> Item.entries.filter { it.kind == ItemKind.Furniture }.map { i -> @Composable { ItemCard(game, i) } }
             ShopTab.Decor -> Item.entries.filter { it.kind == ItemKind.Decoration }.map { i -> @Composable { ItemCard(game, i) } }
             ShopTab.Food ->
@@ -178,11 +173,6 @@ fun CreatorScreen(game: GameState) {
                     modifier = Modifier.fillMaxWidth().panel(Color.White).padding(horizontal = 10.dp, vertical = 8.dp),
                     decorationBox = { inner -> Box { if (name.isEmpty()) Txt("Elf name", 22, Pal.ink.copy(alpha = 0.35f)); inner() } },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (girl in listOf(true, false)) Chip(if (girl) "Girl" else "Boy", look.girl == girl) {
-                        if (look.girl != girl) look = look.copy(girl = girl, hairStyle = if (girl) HairStyle.Long else HairStyle.Short, outfit = if (girl && Outfit.Dress in s.outfits) Outfit.Dress else Outfit.Tunic)
-                    }
-                }
                 Btn(if (s.hasElf) "Done! ✨" else "Start! 🎅", Pal.green, 20, Modifier.fillMaxWidth()) { game.saveElf(name, look) }
             }
         }
@@ -190,15 +180,16 @@ fun CreatorScreen(game: GameState) {
             Modifier.fillMaxWidth().weight(1f).panel().verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Opt("Skin") { ElfColors.skins.forEachIndexed { i, c -> Swatch(c, look.skin == i) { look = look.copy(skin = i) } } }
-            Opt("Hair") { for (h in HairStyle.entries) Preview(game, look.copy(hairStyle = h, hat = Hat.None), look.hairStyle == h, h !in s.hair) { look = look.copy(hairStyle = h) } }
+            val on = look.wearing
+            Txt("Looks", 16)
+            for (row in Style.entries.filter { it.painted }.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (x in row) LookCard(game, look.wear(x), x, on == x) { look = look.wear(x) }
+            }
+            if (on.tints("dress")) Opt("Clothes color") { ElfColors.clothes.forEachIndexed { i, c -> Swatch(c, look.outfitColor == i) { look = look.wear(on).copy(outfitColor = i) } } }
+            if (on.tints("hat")) Opt("Hat color") { ElfColors.clothes.forEachIndexed { i, c -> Swatch(c, look.wear(on).hatColor == i) { look = look.wear(on).copy(hatColor = i) } } }
             Opt("Hair color") { ElfColors.hairs.forEachIndexed { i, c -> Swatch(c, look.hairColor == i) { look = look.copy(hairColor = i) } } }
-            Opt("Eyes") { ElfColors.eyes.forEachIndexed { i, c -> Swatch(c, look.eye == i) { look = look.copy(eye = i) } } }
-            Opt("Outfit") { for (o in Outfit.entries) Preview(game, look.copy(outfit = o), look.outfit == o, o !in s.outfits) { look = look.copy(outfit = o) } }
-            Opt("Outfit color") { ElfColors.clothes.forEachIndexed { i, c -> Swatch(c, look.outfitColor == i) { look = look.copy(outfitColor = i) } } }
-            Opt("Hat") { for (h in Hat.entries) Preview(game, look.copy(hat = h), look.hat == h, h !in s.hats) { look = look.copy(hat = h) } }
-            Opt("Hat color") { ElfColors.clothes.forEachIndexed { i, c -> Swatch(c, look.hatColor == i) { look = look.copy(hatColor = i) } } }
-            Opt("Extras") { for (a in Accessory.entries) Preview(game, look.copy(accessory = a), look.accessory == a, a !in s.accessories) { look = look.copy(accessory = a) } }
+            Opt("Skin") { ElfColors.skins.forEachIndexed { i, c -> Swatch(c, look.skin == i) { look = look.copy(skin = i) } } }
+            if (on.tints("eyes")) Opt("Eyes") { ElfColors.eyes.forEachIndexed { i, c -> Swatch(c, look.eye == i) { look = look.copy(eye = i) } } }
             Opt("🎂 My birthday") {
                 val m = s.myBirthMonth; val d = s.myBirthDay
                 Btn("◀", Pal.pink, 15, Modifier.width(48.dp)) { game.setMyBirthday(if (m == 0) 1 else m - 1, maxOf(d, 1)) }
@@ -209,7 +200,7 @@ fun CreatorScreen(game: GameState) {
                 Btn("+", Pal.pink, 15, Modifier.width(44.dp), enabled = m > 0) { game.setMyBirthday(m, d + 1) }
             }
             Txt("On your birthday you can throw a party with your friends! 🎉", 13, Pal.brown)
-            Txt("🔒 Locked things can be bought in the Shop!", 14, Pal.brown)
+            Txt("🔒 Locked looks can be bought in the Shop!", 14, Pal.brown)
         }
     }
 }
@@ -228,15 +219,14 @@ private fun Swatch(c: Color, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Txt(text, 17, if (selected) Color.White else Pal.ink, modifier = Modifier.squish(onClick = onClick).panel(if (selected) Pal.red else Color.White).padding(horizontal = 12.dp, vertical = 5.dp))
-}
-
-@Composable
-private fun Preview(game: GameState, sample: ElfLook, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+private fun LookCard(game: GameState, sample: ElfLook, x: Style, selected: Boolean, onClick: () -> Unit) {
+    val locked = !game.owns(x)
     val tap = { if (locked) game.say("That's in the Shop! 🛍️ Work for Santa to earn money.") else onClick() }
-    Box(Modifier.size(60.dp, 72.dp).squish(onClick = tap).panel(if (selected) hex(0xFFF1B8) else Color.White, if (selected) Pal.red else Pal.ink), contentAlignment = Alignment.Center) {
-        Px(Sprites.elf(sample), 60.dp, alpha = if (locked) 0.35f else 1f)
-        if (locked) Txt("🔒", 18)
+    Column(Modifier.width(122.dp).squish(onClick = tap).panel(if (selected) hex(0xFFF1B8) else Color.White, if (selected) Pal.red else Pal.ink).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+            Px(Sprites.elf(sample), 112.dp, alpha = if (locked) 0.4f else 1f)
+            if (locked) Txt("🔒", 24)
+        }
+        Txt(x.title, 13, align = TextAlign.Center, maxLines = 1)
     }
 }
