@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -99,10 +100,36 @@ object Sprites {
 
     // MARK: Elves
 
-    fun elf(look: ElfLook, mood: Mood = Mood.Happy): ImageBitmap = paint("elf|$look|$mood", 300, 360) { drawChibiElf(look, mood = mood) }
+    /** Each friend is one whole painting; [friendArt] finds it from their look. */
+    private fun friendArt(look: ElfLook): String? =
+        npcs.firstOrNull { it.look == look }?.let { "elf_" + it.name.removePrefix("Mr. ").lowercase() }?.takeIf { Art.has(it) }
 
-    /** The same elf seen from behind. */
-    fun elfBack(look: ElfLook): ImageBitmap = paint("elfback|$look", 300, 360) { drawChibiElf(look, back = true) }
+    /** Your elf is painted wearing pigtails, a party dress and a floppy hat; other clothes are still drawn in code for now. */
+    private fun heroPainted(look: ElfLook) = Art.has("hero_happy") && look.hairStyle == HairStyle.Pigtails && look.outfit == Outfit.Dress &&
+        (look.hat == Hat.Elf || look.hat == Hat.Santa) && look.accessory == Accessory.None
+
+    /** The painted elf in your colours: the hat, dress, hair and skin are repainted one by one, and the brush strokes stay. */
+    private fun hero(pose: String, look: ElfLook): ImageBitmap {
+        val img = named("hero_$pose")
+        return paint("hero|$pose|${look.skin}|${look.hairColor}|${look.outfitColor}|${look.hat == Hat.Santa}|${look.hatColor}", img.width, img.height) {
+            drawImage(img)
+            fun part(name: String, c: Color) = drawImage(named("hero_${pose}_$name"), colorFilter = ColorFilter.tint(c, BlendMode.Modulate))
+            fun soft(c: Color) = androidx.compose.ui.graphics.lerp(c, Color.White, 0.1f)
+            if (look.skin % ElfColors.skins.size != 0) part("skin", ElfColors.skins[look.skin % ElfColors.skins.size])
+            if (look.hairColor % ElfColors.hairs.size != 0) part("hair", if (look.hairColor == 1) Color(0xFF4A4258) else soft(ElfColors.hairs[look.hairColor % ElfColors.hairs.size]))
+            if (look.outfitColor % ElfColors.clothes.size != 1) part("dress", soft(ElfColors.clothes[look.outfitColor % ElfColors.clothes.size]))
+            if (look.hat != Hat.Santa && look.hatColor % ElfColors.clothes.size != 1) part("hat", soft(ElfColors.clothes[look.hatColor % ElfColors.clothes.size]))
+        }
+    }
+
+    fun elf(look: ElfLook, mood: Mood = Mood.Happy): ImageBitmap {
+        friendArt(look)?.let { a -> return named(a + "_" + mood.name.lowercase()).takeIf { Art.has(a + "_" + mood.name.lowercase()) } ?: named(a) }
+        if (heroPainted(look)) return hero(mood.name.lowercase(), look)
+        return paint("elf|$look|$mood", 300, 360) { drawChibiElf(look, mood = mood) }
+    }
+
+    /** The same elf seen from behind (everybody shares one painting, in their own colours). */
+    fun elfBack(look: ElfLook): ImageBitmap = if (Art.has("hero_back")) hero("back", look) else paint("elfback|$look", 300, 360) { drawChibiElf(look, back = true) }
 
     // MARK: Reindeer (with their decorations)
 

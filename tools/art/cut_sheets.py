@@ -26,7 +26,7 @@ def grids():
              sled=(20, 12), presents=(20, 17), candles=(15, 13), sleigh=(26, 20), lamp=(11, 23))     # same as Sprites.grid
     return g
 
-def key(im, bg):
+def key(im, bg, brown=False):
     a = np.asarray(im.convert("RGB")).astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     k = g - np.maximum(r, b) if bg == "G" else np.minimum(r, b) - g
@@ -41,7 +41,8 @@ def key(im, bg):
     # near the edge no trace of the background colour may stay in the outline
     edge = np.asarray(Image.fromarray(((alpha < 0.98) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(9))) > 0
     if bg == "G":
-        most = np.maximum(c[..., 0], c[..., 2]); c[..., 1] = np.where(edge, np.minimum(c[..., 1], most), np.minimum(c[..., 1], most + 45))
+        most = np.maximum(c[..., 0], c[..., 2]); cap = np.minimum(most, (c[..., 0] + c[..., 2]) / 2 + 6) if brown else most     # brown: keeps brown outlines from going olive
+        c[..., 1] = np.where(edge, np.minimum(c[..., 1], cap), np.minimum(c[..., 1], most + 45))
     else:
         extra = np.where(edge, np.clip(np.minimum(c[..., 0], c[..., 2]) - c[..., 1], 0, 255) * 0.85, 0); c[..., 0] -= extra; c[..., 2] -= extra
     return Image.fromarray(np.dstack([c, alpha * 255]).astype("uint8"), "RGBA")
@@ -90,4 +91,4 @@ def main(src, only):
     if os.path.exists(f) and (not only or "shelf" in only): shelves(f); n += 4
     print(n, "pictures")
 
-main(sys.argv[1], sys.argv[2:])
+if __name__ == "__main__": main(sys.argv[1], sys.argv[2:])

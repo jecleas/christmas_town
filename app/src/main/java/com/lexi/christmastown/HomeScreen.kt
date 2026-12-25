@@ -249,7 +249,7 @@ fun RoomScene(game: GameState, floor: Int, hub: Boolean) {
             // Your elf, your main pet and a baby reindeer buddy
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (h - floorY - 70).coerceAtLeast(0f).dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Bob(4f, 900) { ElfPx(s.look, 200.dp) }
+                    Bob(4f, 900) { ElfPx(s.look, 226.dp) }
                     val buddy = game.sleighTeam.firstOrNull() ?: "Dasher"
                     Bob(3f, 650) { ReindeerPx(buddy, game.decosOn(buddy), 54.dp) }
                 }

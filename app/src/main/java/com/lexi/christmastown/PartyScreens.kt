@@ -656,19 +656,13 @@ private fun seatW(row: Int): Float { val (l, r) = seatSpan(row); return (r - l) 
 private fun scaleAt(y: Float) = (0.55f + (y - 270f) / (408f - 270f) * 0.5f).coerceAtLeast(0.5f)
 private fun lerp(a: Float, b: Float, k: Float) = a + (b - a) * k.coerceIn(0f, 1f)
 
-private fun randomLook(r: Random) = ElfLook(
-    girl = r.nextBoolean(), skin = r.nextInt(ElfColors.skins.size), hairStyle = HairStyle.entries.random(r), hairColor = r.nextInt(ElfColors.hairs.size),
-    eye = r.nextInt(ElfColors.eyes.size), outfit = Outfit.entries.random(r), outfitColor = r.nextInt(ElfColors.clothes.size),
-    hat = Hat.entries.random(r), hatColor = r.nextInt(ElfColors.clothes.size),
-)
-
 @Composable
 private fun Cinema3D(game: GameState, movie: Movie, group: List<Moviegoer>, snacks: List<Pair<Int, MovieSnack>>, screen: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val audience = remember(movie, group) {
         val r = Random(movie.title.hashCode() + game.s.day)
         val mine = group.map { it.seat }.toSet()
         group.mapIndexed { i, g -> Viewer(Sprites.elf(g.look), Sprites.elfBack(g.look), g.seat.first, g.seat.second, member = i) } +
-            takenSeats(movie, game.s.day).filter { it !in mine }.map { (row, seat) -> randomLook(r).let { Viewer(Sprites.elf(it), Sprites.elfBack(it), row, seat) } }
+            takenSeats(movie, game.s.day).filter { it !in mine }.zip(npcs.map { it.look }.filter { l -> group.none { it.look == l } }.shuffled(r)).map { (place, look) -> val (row, seat) = place; look.let { Viewer(Sprites.elf(it), Sprites.elfBack(it), row, seat) } }
     }
     val snackImages = remember { MovieSnack.entries.associateWith { Sprites.named(it.sprite) } }
     var ct by remember { mutableFloatStateOf(0f) }

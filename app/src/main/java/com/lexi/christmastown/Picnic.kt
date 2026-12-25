@@ -158,7 +158,7 @@ private fun Feast(game: GameState, guests: List<Npc>, onEnd: () -> Unit) {
         val ew = eh * SHEET_W / SHEET_H
         val gap = (w - 16f) / n
         val feet = mid + 34f
-        fun mouth(i: Int) = Offset(8f + gap * (i + 0.5f), feet - eh + eh * 0.54f)
+        fun mouth(i: Int) = Offset(8f + gap * (i + 0.5f), feet - eh + eh * 0.47f)
         fun nearest(p: Offset) = (0 until n).minByOrNull { (mouth(it) - p).getDistance() }!!.takeIf { (mouth(it) - p).getDistance() < eh * 0.30f }
         val held = board.held
         val hot = if (held != null) (0 until n).firstOrNull { (mouth(it) - board.at).getDistance() < eh * 0.62f } else null
