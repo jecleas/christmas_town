@@ -5,20 +5,22 @@ import kotlinx.serialization.Serializable
 
 fun hex(v: Long): Color = Color(0xFF000000L or v)
 
+/** Soft candy colours for the chibi look. "ink" is a warm cocoa brown: text and outlines, never black. */
 object Pal {
-    val ink = hex(0x2B1D2E)
-    val red = hex(0xE5394B)
-    val darkRed = hex(0xA02338)
-    val green = hex(0x3FAF5A)
-    val darkGreen = hex(0x2E7D4A)
-    val gold = hex(0xFFCC4D)
-    val snow = hex(0xF4F8FF)
-    val night = hex(0x1D2B53)
-    val blue = hex(0x3D6FD6)
-    val purple = hex(0x9B6BE0)
-    val pink = hex(0xFF8FB0)
-    val brown = hex(0x9A5B34)
-    val cream = hex(0xFFF6E6)
+    val ink = hex(0x5B3644)
+    val red = hex(0xE9546B)
+    val darkRed = hex(0xC23F58)
+    val green = hex(0x43AD74)
+    val darkGreen = hex(0x2C8557)
+    val gold = hex(0xFFC857)
+    val snow = hex(0xF7FAFF)
+    val night = hex(0x5A64A8)
+    val blue = hex(0x4F8FE0)
+    val purple = hex(0x9A7BE8)
+    val pink = hex(0xF7749C)
+    val brown = hex(0xA0664A)
+    val cream = hex(0xFFF9F0)
+    val blush = hex(0xFFE3EA)
 }
 
 // MARK: - Your elf
@@ -538,6 +540,9 @@ val stickers: List<Sticker> = buildList {
     add(Sticker("photo", "Took a photo with friends", "presents"))
     add(Sticker("restaurant", "Ate at Elf's Restaurant", "spaghetti"))
     add(Sticker("mybday", "Had a birthday party!", "cake"))
+    add(Sticker("mart", "Filled a basket at Snowy Mart", "market"))
+    add(Sticker("skewer", "Made your own tanghulu", "tanghulu"))
+    add(Sticker("picnic", "Had a picnic with a friend", "picnic"))
 }
 
 /** Sticker milestones and their prizes. */
@@ -547,16 +552,21 @@ val stickerPrizes: List<Pair<Int, Surprise>> = listOf(
 
 // MARK: - Activities (the icons on the main screen)
 
-enum class Side { Left, Right, Hidden }   // Hidden places open from the buttons at the bottom of the main screen   // Hidden places open from the buttons at the bottom of the main screen
+enum class Side { Left, Right, Work, Hidden }   // Work places are cards on the Work screen;   // Hidden places open from the buttons at the bottom of the main screen   // Hidden places open from the buttons at the bottom of the main screen
 
 /** Each icon on the main screen. [sprite] is its pixel-art picture ("" = drawn specially). */
 enum class Place(val title: String, val sprite: String, val side: Side, val color: Color) {
-    Greenhouse("Greenhouse", "wheat", Side.Left, hex(0x3FAF5A)),
-    Bakery("Bakery", "cookie_sugar", Side.Left, hex(0xE0843A)),
-    Stable("Stable", "reindeer", Side.Left, hex(0x9A5B34)),
-    Workshop("Workshop", "teddy", Side.Left, hex(0xE5394B)),
-    SantaList("Santa's List", "santa", Side.Left, hex(0xA02338)),
-    Sleigh("Sleigh", "sleigh", Side.Left, hex(0x3D6FD6)),
+    Greenhouse("Greenhouse", "wheat", Side.Work, hex(0x3FAF5A)),
+    Bakery("Bakery", "cookie_sugar", Side.Work, hex(0xE0843A)),
+    Stable("Stable", "reindeer", Side.Work, hex(0x9A5B34)),
+    Workshop("Workshop", "teddy", Side.Work, hex(0xE5394B)),
+    SantaList("Santa's List", "santa", Side.Work, hex(0xA02338)),
+    Sleigh("Sleigh", "sleigh", Side.Work, hex(0x3D6FD6)),
+    Work("Work", "work", Side.Left, hex(0xE9546B)),
+    Market("Snowy Mart", "market", Side.Left, hex(0x5CC4B4)),
+    Tanghulu("Tanghulu", "tanghulu", Side.Left, hex(0xF7749C)),
+    Picnic("Picnic", "picnic", Side.Left, hex(0xE0843A)),
+    Restaurant("Elf's Restaurant", "restaurant", Side.Left, hex(0xC0392B)),
     Park("Snow Park", "snowman", Side.Left, hex(0x5BA4D9)),
     Bank("Bank", "moneybag", Side.Left, hex(0xD9A21B)),
     Decorate("Decorate", "tree", Side.Right, hex(0x2E7D4A)),
@@ -566,10 +576,9 @@ enum class Place(val title: String, val sprite: String, val side: Side, val colo
     Phone("Phone", "phone", Side.Right, hex(0x3D6FD6)),
     Snacks("Snacks", "cocoa_mug", Side.Right, hex(0xC98B5E)),
     Pets("Pets", "pet_penguin", Side.Right, hex(0xF2A93B)),
-    Town("Town", "house", Side.Hidden, hex(0x3D6FD6)),
+    Town("Town", "town", Side.Left, hex(0x3D6FD6)),
     House("House", "house", Side.Hidden, hex(0x9A5B34)),
     Mail("Mailbox", "mailbox", Side.Hidden, hex(0xE5394B)),
-    Restaurant("Elf's Restaurant", "spaghetti", Side.Hidden, hex(0xC0392B)),   // on the Town map
     Birthday("Birthday Party", "cake", Side.Hidden, hex(0xFF8FB0)),   // visiting a friend (GameState.visiting)
     Party("Party", "balloon", Side.Right, hex(0xFF5FA2)),
     Advent("Advent Calendar", "gift", Side.Hidden, hex(0xA02338)),
@@ -939,3 +948,43 @@ const val WAITER = "Gingersnap"
 val monthNames = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 val daysInMonth = listOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 const val MAX_PARTY_GUESTS = 5
+
+// MARK: - Snowy Mart: a shop you scroll sideways, with a basket for 5 things
+
+/** How a food is eaten at a picnic: in bites, from a fork, or sipped. */
+enum class Eat { Bite, Fork, Sip }
+
+enum class Aisle(val title: String, val color: Color) {
+    Sweets("Cookies & Sweets", hex(0xF9A8BE)), Frozen("Ice Cream", hex(0x8CCBF0)), Hot("Noodles & Hot Food", hex(0xF7BE7E)), Drinks("Drinks", hex(0x8FD6BC)),
+}
+
+@Serializable enum class Snack(val title: String, val price: Int, val energy: Int, val sprite: String, val aisle: Aisle, val eat: Eat = Eat.Bite) {
+    CookieBox("Cookie Box", 12, 15, "m_cookiebox", Aisle.Sweets), Cupcake("Cupcake", 8, 12, "m_cupcake", Aisle.Sweets),
+    Macarons("Macarons", 10, 12, "m_macaron", Aisle.Sweets), Mochi("Mochi", 7, 9, "m_mochi", Aisle.Sweets),
+    Pudding("Pudding", 8, 12, "m_pudding", Aisle.Sweets), StarCandy("Star Candy", 6, 9, "m_candyjar", Aisle.Sweets),
+    IceCream("Ice Cream", 8, 12, "m_icecream", Aisle.Frozen), Popsicle("Heart Popsicle", 6, 9, "m_popsicle", Aisle.Frozen),
+    Parfait("Berry Parfait", 14, 18, "m_parfait", Aisle.Frozen), SnowCone("Rainbow Ice", 7, 9, "m_snowcone", Aisle.Frozen),
+    Tanghulu("Tanghulu", 9, 12, "tanghulu", Aisle.Frozen), Chocolate("Chocolate", 5, 9, "m_choc", Aisle.Frozen),
+    Ramen("Cup Ramen", 12, 24, "m_ramen", Aisle.Hot, Eat.Fork), Udon("Udon", 14, 24, "m_udon", Aisle.Hot, Eat.Fork),
+    Onigiri("Rice Ball", 8, 15, "m_onigiri", Aisle.Hot), Sandwich("Berry Sandwich", 10, 15, "m_sandwich", Aisle.Hot),
+    CornDog("Corn Dog", 9, 15, "m_corndog", Aisle.Hot), Popcorn("Popcorn", 6, 9, "popcorn", Aisle.Hot),
+    StrawberryMilk("Strawberry Milk", 6, 9, "m_milk", Aisle.Drinks, Eat.Sip), Soda("Blue Soda", 5, 6, "m_soda", Aisle.Drinks, Eat.Sip),
+    Cocoa("Hot Cocoa", 8, 12, "cocoa_mug", Aisle.Drinks, Eat.Sip), OrangeJuice("Orange Juice", 6, 9, "juice_orange", Aisle.Drinks, Eat.Sip),
+    GrapeJuice("Grape Juice", 6, 9, "juice_grape", Aisle.Drinks, Eat.Sip), Tea("Milk Tea", 7, 9, "teacup", Aisle.Drinks, Eat.Sip),
+}
+const val BASKET_SIZE = 5
+/** Every food is finished in this many bites (or sips, or forkfuls). */
+const val BITES = 3
+
+// MARK: - Tanghulu maker
+
+@Serializable enum class Candied(val title: String, val sprite: String) {
+    Strawberry("Strawberry", "t_strawberry"), Grape("Grape", "t_grape"), Orange("Orange", "t_orange"), Muscat("Green Grape", "t_muscat"),
+    Blueberry("Blueberry", "t_blueberry"), Snowman("Snowman", "t_snowman"), Reindeer("Reindeer", "t_reindeer"), Gingerbread("Gingerbread", "t_ginger"),
+    Tree("Tree Cookie", "t_tree"), Peppermint("Peppermint", "t_peppermint"), Star("Star Cookie", "t_star"), Mochi("Mochi", "t_mochi"),
+}
+const val STICK_SIZE = 5
+const val TOPPING_PRICE = 2
+const val MAX_SKEWERS = 10
+/** How many friends fit on the picnic blanket with you. */
+const val MAX_PICNIC_FRIENDS = 3

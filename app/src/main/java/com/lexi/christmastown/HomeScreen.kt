@@ -36,6 +36,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
@@ -83,12 +93,8 @@ fun HubScreen(game: GameState) {
         // Living room with the activity icons down both sides
         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
             RoomScene(game, 0, hub = true)
-            Column(Modifier.align(Alignment.TopStart).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (p in Place.entries.filter { it.side == Side.Left }) Icon(game, p)
-            }
-            Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (p in Place.entries.filter { it.side == Side.Right }) Icon(game, p)
-            }
+            IconColumn(game, Side.Left, Modifier.align(Alignment.TopStart).padding(6.dp))
+            IconColumn(game, Side.Right, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
 
         // Big buttons: jobs, advent calendar, sticker book, sleep
@@ -99,7 +105,6 @@ fun HubScreen(game: GameState) {
             ) { game.showJobs = true }
             CornerButton("📅", Pal.darkRed, if (game.adventDay > 0 && !game.adventOpenedThisYear.containsAll((1..game.adventDay).toList())) "!" else null) { game.go(Place.Advent) }
             CornerButton("📒", Pal.purple, game.newStickers.takeIf { it > 0 }?.toString()) { game.go(Place.Stickers) }
-            CornerButton("🏘️", Pal.blue, badge(game, Place.Town)) { game.go(Place.Town) }
             Btn("💤 Sleep", Pal.night, 14, Modifier.weight(1f)) { if (s.paidToday) game.sleep() else confirmSleep = true }
         }
     }
@@ -114,6 +119,29 @@ fun HubScreen(game: GameState) {
                     Btn("Sleep anyway", Pal.night, 16, Modifier.weight(1f)) { confirmSleep = false; game.sleep() }
                 }
             }
+        }
+    }
+}
+
+/** One side of the main screen: five places at a time, with an arrow to see the rest. */
+@Composable
+private fun IconColumn(game: GameState, side: Side, modifier: Modifier) {
+    val pages = remember { Place.entries.filter { it.side == side }.chunked(5) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    Column(modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.animation.Crossfade(page, label = "icons") { p ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { for (place in pages[p]) Icon(game, place) }
+        }
+        val waiting = pages.filterIndexed { i, _ -> i != page }.flatten().any { badge(game, it) !in listOf(null, "✓", "🔒") }
+        Box {
+            Box(Modifier.size(50.dp, 34.dp).squish { page = (page + 1) % pages.size; Audio.play(Sfx.Pop) }.panel(Pal.pink, Color.White, 17.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(20.dp, 12.dp)) {
+                    val up = page == pages.size - 1
+                    val a = if (up) size.height else 0f; val b = if (up) 0f else size.height
+                    drawPath(Path().apply { moveTo(0f, a); lineTo(size.width / 2, b); lineTo(size.width, a) }, Color.White, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            }
+            if (waiting) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(Pal.red, CircleShape).border(2.dp, Color.White, CircleShape))
         }
     }
 }
@@ -141,6 +169,8 @@ fun badge(game: GameState, p: Place): String? {
         else -> "!"
     }
     return when (p) {
+        Place.Work -> Place.entries.count { it.side == Side.Work && badge(game, it) == "!" }.takeIf { it > 0 && !s.paidToday }?.toString() ?: if (s.paidToday) "✓" else null
+        Place.Picnic -> (s.pantry.values.sum() + s.skewers.size).takeIf { it > 0 }?.toString()
         Place.Greenhouse -> if (s.plots.any { it.stage(game.now) == 3 || it.stage(game.now) == 1 }) "!" else null
         Place.Bakery -> jobBadge(JobKind.Bake, 1)
         Place.Stable -> jobBadge(JobKind.Reindeer, 1)
@@ -173,9 +203,8 @@ private fun Icon(game: GameState, p: Place) {
                     Place.Stable -> Px(p.sprite, 34.dp)
                     Place.Sleigh -> Px(p.sprite, 28.dp)
                     Place.Phone -> Px(p.sprite, 46.dp)
-                    Place.Town -> Px(houseImage(hex(0xF4E3C3), Pal.red), 46.dp)
                     Place.SantaList -> Px(p.sprite, 50.dp)
-                    else -> Px(p.sprite, 42.dp)
+                    else -> Px(p.sprite, 48.dp)
                 }
             }
             if (b != null) {
@@ -183,7 +212,7 @@ private fun Icon(game: GameState, p: Place) {
                 Txt(b, 12, Color.White, modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp).background(color, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
             }
         }
-        Txt(p.title, 12, Color.White, align = TextAlign.Center, maxLines = 1,
+        Txt(if (p == Place.Restaurant) "Restaurant" else p.title, 12, Color.White, align = TextAlign.Center, maxLines = 1,
             modifier = Modifier.padding(top = 2.dp).background(Pal.ink.copy(alpha = 0.75f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp))
     }
 }
@@ -259,6 +288,44 @@ fun RoomScene(game: GameState, floor: Int, hub: Boolean) {
     }
 }
 
+/** Wallpaper, a big window with curtains and falling snow, and a honey-coloured wooden floor. */
+fun DrawScope.paintRoom(wall: Color, stripe: Color, floorY: Float, now: Long) {
+    val u = density; val w = size.width
+    drawRect(Brush.verticalGradient(listOf(lerp(wall, Color.White, 0.35f), wall), 0f, floorY), size = Size(w, floorY))
+    var x = 8 * u
+    while (x < w) { drawRect(stripe.copy(alpha = 0.6f), Offset(x, 0f), Size(18 * u, floorY)); x += 44 * u }
+    // skirting board
+    drawRect(Color.White, Offset(0f, floorY - 12 * u), Size(w, 12 * u)); drawRect(lerp(stripe, Pal.ink, 0.2f), Offset(0f, floorY - 13 * u), Size(w, 2 * u))
+    // window
+    val ww = 132 * u; val wh = 104 * u; val wx = w / 2 - ww / 2; val wy = 30 * u; val frame = lerp(wall, Pal.pink, 0.45f)
+    drawRoundRect(lerp(frame, Pal.ink, 0.35f), Offset(wx - 9 * u, wy - 9 * u), Size(ww + 18 * u, wh + 18 * u), CornerRadius(16 * u))
+    drawRoundRect(frame, Offset(wx - 7 * u, wy - 7 * u), Size(ww + 14 * u, wh + 14 * u), CornerRadius(14 * u))
+    clipRect(wx, wy, wx + ww, wy + wh) {
+        drawRect(Brush.verticalGradient(listOf(hex(0x5B62B8), hex(0xA9B8F0)), wy, wy + wh), Offset(wx, wy), Size(ww, wh))
+        drawCircle(hex(0xFFF3C4), 10 * u, Offset(wx + ww - 34 * u, wy + 24 * u))
+        for ((i, tx) in listOf(18f, 52f, 96f).withIndex()) for (k in 0..2) drawPath(Path().apply { val cx = wx + tx * u; val t = wy + (44 + i * 5 + k * 13) * u; moveTo(cx, t); lineTo(cx + (9 + k * 4) * u, t + 20 * u); lineTo(cx - (9 + k * 4) * u, t + 20 * u); close() }, hex(0x7F9BD8))
+        drawOval(Color.White, Offset(wx - 20 * u, wy + wh - 20 * u), Size(ww * 0.8f, 40 * u)); drawOval(hex(0xF1F6FF), Offset(wx + ww * 0.4f, wy + wh - 16 * u), Size(ww * 0.8f, 40 * u))
+        for (i in 0 until 14) drawCircle(Color.White, (1.4f + i % 3 * 0.7f) * u, Offset(wx + (i * 37 % 128 + 3) * u, wy + (i * 31 + now / 40) % 104 * u))
+    }
+    drawRect(frame, Offset(w / 2 - 3 * u, wy), Size(6 * u, wh)); drawRect(frame, Offset(wx, wy + wh * 0.46f), Size(ww, 6 * u))
+    for (side in listOf(-1f, 1f)) {
+        val e = w / 2 + side * (ww / 2 + 12 * u)
+        val c = Path().apply { moveTo(e, wy - 12 * u); lineTo(e - side * 42 * u, wy - 12 * u); quadraticTo(e - side * 34 * u, wy + 40 * u, e - side * 8 * u, wy + 62 * u); quadraticTo(e - side * 22 * u, wy + 90 * u, e - side * 16 * u, wy + wh + 8 * u); lineTo(e + side * 6 * u, wy + wh + 8 * u); close() }
+        drawPath(c, hex(0xFFF4EC)); drawPath(c, hex(0xE8BFC4), style = Stroke(2.4f * u, join = StrokeJoin.Round))
+        drawCircle(Pal.pink, 5 * u, Offset(e - side * 6 * u, wy + 62 * u))
+    }
+    drawRoundRect(hex(0xE8BFC4), Offset(wx - 18 * u, wy - 17 * u), Size(ww + 36 * u, 9 * u), CornerRadius(5 * u))
+    // floor
+    drawRect(Brush.verticalGradient(listOf(hex(0xF2C795), hex(0xE3AC78)), floorY, size.height), Offset(0f, floorY), Size(w, size.height - floorY))
+    var y = floorY; var row = 0
+    while (y < size.height) {
+        drawRect(hex(0xD0935F).copy(alpha = 0.55f), Offset(0f, y), Size(w, 1.8f * u))
+        var bx = (if (row % 2 == 0) 40 else 100) * u
+        while (bx < w) { drawRect(hex(0xD0935F).copy(alpha = 0.45f), Offset(bx, y), Size(1.8f * u, 26 * u)); bx += 128 * u }
+        y += 26 * u; row++
+    }
+}
+
 /** A room's walls, snowy window, wooden floor and furniture. Used for your house and your friends' houses. */
 @Composable
 fun RoomBase(wall: Long, stripe: Long, placed: List<Placed>, now: Long) {
@@ -266,33 +333,14 @@ fun RoomBase(wall: Long, stripe: Long, placed: List<Placed>, now: Long) {
         val w = maxWidth.value
         val h = maxHeight.value
         val floorY = h * 0.66f
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            drawRect(hex(wall))
-            var x = 0f
-            while (x < w) { drawRect(hex(stripe), Offset(x * u, 0f), Size(12 * u, floorY * u)); x += 44f }
-            // window with falling snow (a round one in the loft)
-            val wx = w / 2 - 60; val wy = 30f
-            drawRect(Pal.ink, Offset((wx - 5) * u, (wy - 5) * u), Size(130 * u, 110 * u))
-            drawRect(hex(0x1D2B53), Offset(wx * u, wy * u), Size(120 * u, 100 * u))
-            for (i in 0 until 12) {
-                val sy = (wy + ((i * 31 + now / 40) % 96)) * u
-                drawRect(Color.White, Offset((wx + (i * 37) % 114) * u, sy), Size(4 * u, 4 * u))
-            }
-            drawRect(Color.White, Offset(wx * u, (wy + 88) * u), Size(120 * u, 12 * u))
-            drawRect(Pal.ink, Offset((wx + 57) * u, wy * u), Size(6 * u, 100 * u))
-            // wooden floor
-            drawRect(hex(0x9A5B34), Offset(0f, floorY * u), Size(size.width, size.height))
-            var y = floorY + 18
-            while (y < h) { drawRect(hex(0x7A4428), Offset(0f, y * u), Size(size.width, 3 * u)); y += 22 }
-        }
+        Canvas(Modifier.fillMaxSize()) { paintRoom(hex(wall), hex(stripe), floorY * density, now) }
 
         val pixel = 3.2f
         val items = placed.sortedBy { it.item.spot != Spot.Rug }
         for (p in items) {
             val img = Sprites.named(p.item.sprite)
-            val iw = img.width * pixel
-            val ih = img.height * pixel
+            val iw = Sprites.grid(p.item.sprite).width * pixel
+            val ih = Sprites.grid(p.item.sprite).height * pixel
             val cx = 14 + p.x * (w - 28)
             val top = when (p.item.spot) {
                 Spot.Floor -> floorY - ih + 6
@@ -313,7 +361,7 @@ private fun androidx.compose.foundation.layout.BoxScope.HomeGuest(game: GameStat
     // friends stand around the table of goodies, in front of you
     val x = listOf(-78, 78, 0)[i % 3]
     Column(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp).offset(x = x.dp)
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 62.dp).offset(x = x.dp)
             .squish { game.chatWith = npc.name; Audio.play(Sfx.Message) },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -467,8 +515,8 @@ private fun House(game: GameState, selected: Long?, onSelect: (Long?) -> Unit, o
 @Composable
 private fun PlacedItem(game: GameState, p: Placed, floors: Int, isSelected: Boolean, onSelect: (Long?) -> Unit) {
     val img = Sprites.named(p.item.sprite)
-    val w = img.width * PIXEL
-    val h = img.height * PIXEL
+    val w = Sprites.grid(p.item.sprite).width * PIXEL
+    val h = Sprites.grid(p.item.sprite).height * PIXEL
     val cx = ROOM_X + p.x * ROOM_W
     val top = when (p.item.spot) {
         Spot.Floor -> floorLine(p.floor, floors) - h
@@ -504,10 +552,13 @@ fun SnacksScreen(game: GameState) {
                 Txt("Bake cookies in the Bakery, or buy food in the Shop.", 15, align = TextAlign.Center)
             }
         }
+        if (s0(game) > 0) Btn("🧺 You have ${s0(game)} picnic foods. Eat them!", Pal.green, 16, Modifier.fillMaxWidth()) { game.go(Place.Picnic) }
         for (f in snacks) SnackRow(f.sprite, "${f.title} ×${game.s.food.n(f)}", "+${f.energy} energy") { game.eat(f) }
         for (c in cookies) SnackRow(c.sprite, "${c.title} ×${game.s.cookies.n(c)}", "+${c.energy} energy (but Santa needs cookies too!)") { game.eat(c) }
     }
 }
+
+private fun s0(game: GameState) = game.s.pantry.values.sum() + game.s.skewers.size
 
 @Composable
 private fun SnackRow(sprite: String, title: String, energy: String, onEat: () -> Unit) {

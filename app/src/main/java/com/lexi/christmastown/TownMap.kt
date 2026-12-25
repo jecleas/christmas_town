@@ -38,8 +38,12 @@ fun npcNamed(name: String) = npcs.first { it.name == name }
 private fun darker(c: Color, k: Float = 0.8f) = Color(c.red * k, c.green * k, c.blue * k, 1f)
 
 /** The little house picture, painted in this house's colours. */
-fun houseImage(walls: Color, roof: Color): ImageBitmap =
-    Sprites.bitmap("house|$walls|$roof", Sprites.rows("house"), mapOf('O' to walls, 'Q' to darker(walls), 'T' to roof))
+fun houseImage(walls: Color, roof: Color): ImageBitmap {
+    // the painted cottages come in the 8 elf clothes colours: pick the closest roof
+    val i = ElfColors.clothes.indices.minByOrNull { k -> ElfColors.clothes[k].let { (it.red - roof.red).let { d -> d * d } + (it.green - roof.green).let { d -> d * d } + (it.blue - roof.blue).let { d -> d * d } } }!!
+    if (Art.has("house_$i")) return Sprites.named("house_$i")
+    return Sprites.bitmap("house|$walls|$roof", Sprites.rows("house"), mapOf('O' to walls, 'Q' to darker(walls), 'T' to roof))
+}
 
 @Composable
 fun TownScreen(game: GameState) {
@@ -56,6 +60,7 @@ fun TownScreen(game: GameState) {
                 Triple(Place.Park, hex(0xD6E6F5), hex(0x3D6FD6)) to "Snowflake",
                 Triple(Place.Friends, hex(0xF4E3C3), hex(0xE5394B)) to "Holly",
                 Triple(Place.Restaurant, hex(0xFFF6E6), hex(0xC0392B)) to WAITER,
+                Triple(Place.Market, hex(0xD9F3EC), hex(0x2EB5A5)) to "Maple",
             )
             for (row in buildings.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((b, keeper) in row) {
@@ -152,7 +157,7 @@ fun FriendHouseScreen(game: GameState) {
             if (hidingAt != null) for ((i, p) in spots.withIndex()) {
                 val img = Sprites.named(p.item.sprite)
                 val cx = 14 + p.x * (406 - 28)
-                val top = 340 * 0.66f - img.height * 3.2f + 6
+                val top = 340 * 0.66f - Sprites.grid(p.item.sprite).height * 3.2f + 6
                 Txt("❓", 26, modifier = Modifier.offset((cx - 16).dp, (top - 30).dp).squish {
                     tries++
                     if (i == hidingAt) { hidingAt = null; says = game.foundInHideAndSeek(npc, tries) }

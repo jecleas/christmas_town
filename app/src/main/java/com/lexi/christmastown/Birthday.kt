@@ -74,7 +74,7 @@ fun BirthdayScreen(game: GameState) {
                         for ((i, g) in guests.drop(2).take(3).withIndex()) Bob(5f, 450 + i * 90) { ElfPx(g.look, 80.dp) }
                     }
                     Box(contentAlignment = Alignment.Center) {
-                        Px(if (blown) Sprites.bitmap("cake|out", Sprites.rows("cake"), mapOf('a' to Color.Transparent, 'h' to Color.Transparent)) else Sprites.named("cake"), 170.dp)
+                        Px(if (blown) Sprites.cakeBlownOut() else Sprites.named("cake"), 170.dp)
                     }
                     Txt(if (blown) "Your friends are cheering! 👏👏👏" else "Everyone is singing to you! Make a wish... 🌟", 15, align = TextAlign.Center)
                 }

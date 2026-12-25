@@ -266,7 +266,7 @@ object ElfBrain {
                 else "Santa pays ${money(PAY_PER_TWO_JOBS)} for every 2 jobs, and ${money(SLEIGH_BONUS)} extra for the sleigh! You have ${jobsLeft.size} jobs left today! 📋"
             has(t, "help", "what should i do", "what do i do", "stuck", "how do i", "confused", "what now") ->
                 if (jobsLeft.isEmpty()) "You're all done for today! 🎉 Go to sleep 💤 to start a new day, or decorate your house!"
-                else "Next up: ${jobsLeft.first().text}! ${jobsLeft.first().kind.emoji} Tap the icons on the main screen to get there."
+                else "Next up: ${jobsLeft.first().text}! ${jobsLeft.first().kind.emoji} Tap Work on the main screen to get there."
             has(t, "reindeer", "rudolph", "dasher", "comet", "carrot", "feed", "brush", "stable") ->
                 when {
                     hungry.isEmpty() -> "All the reindeer are fed and happy! 🦌💖"

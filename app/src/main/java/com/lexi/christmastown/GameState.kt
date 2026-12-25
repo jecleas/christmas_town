@@ -122,6 +122,10 @@ sealed interface Overlay {
     val myBirthDay: Int = 0,
     val birthdayPartyYear: Int = 0,
     val ateOutDay: Int = 0,
+    // Snowy Mart shopping, homemade tanghulu, and who you've fed at a picnic today
+    val pantry: Map<Snack, Int> = emptyMap(),
+    val skewers: List<List<Candied>> = emptyList(),
+    val fedToday: Set<String> = emptySet(),
 )
 
 /** Stickers you've earned just by what's in your save (things you own, pets, friends...). */
@@ -183,7 +187,8 @@ class GameState(private val prefs: SharedPreferences) {
     }
 
     private fun load(): Save = (prefs.getString("save", null)?.let {
-        runCatching { json.decodeFromString<Save>(it) }.getOrNull()
+        // if a save can't be read, keep a copy instead of losing it when the new game saves
+        runCatching { json.decodeFromString<Save>(it) }.onFailure { _ -> prefs.edit().putString("save_backup", it).apply() }.getOrNull()
     } ?: Save()).withStickers()
 
     fun tick() {
@@ -280,7 +285,7 @@ class GameState(private val prefs: SharedPreferences) {
             copy(
                 day = day + 1, energy = 100, paidToday = false, fed = emptySet(), brushed = emptySet(),
                 talkedToday = emptySet(), jobs = jobsFor(levelFor(workdays)), kids = makeKids(listOf(5, 5, 5, 5, 5, 5, 6, 6)[levelFor(workdays) - 1]), kidIndex = 0,
-                washed = emptySet(), juiceShared = emptySet(), paidPairs = 0, sleighBonusPaid = false, earnedToday = 0, bankSaved = bankSaved + interest, homeGuests = emptyList(), visitedToday = emptySet(), workedWith = emptySet(), helpedBy = emptySet(), servedToday = emptySet(), ateWith = emptySet(), playedWith = emptySet(), birthdayWished = emptySet(),
+                washed = emptySet(), juiceShared = emptySet(), paidPairs = 0, sleighBonusPaid = false, earnedToday = 0, bankSaved = bankSaved + interest, homeGuests = emptyList(), visitedToday = emptySet(), workedWith = emptySet(), helpedBy = emptySet(), servedToday = emptySet(), ateWith = emptySet(), playedWith = emptySet(), birthdayWished = emptySet(), fedToday = emptySet(),
             )
         }
         overlay = Overlay.Morning(s.day, worked, interest)
@@ -800,7 +805,11 @@ class GameState(private val prefs: SharedPreferences) {
     fun goFromTown(p: Place) { place = p; fromTown = true }
 
     /** The Back button: places in town go back to the Town map, everything else to your house. */
-    fun back() { val toTown = fromTown || place == Place.House; place = if (toTown && place != Place.Town) Place.Town else null; fromTown = false }
+    fun back() {
+        val toTown = fromTown || place == Place.House
+        place = when { toTown && place != Place.Town -> Place.Town; place?.side == Side.Work -> Place.Work; else -> null }
+        fromTown = false
+    }
 
     // MARK: Workmates
 
@@ -974,6 +983,42 @@ class GameState(private val prefs: SharedPreferences) {
     var partyWith by mutableStateOf<List<String>>(emptyList())
     /** On your birthday the Party Place is open for you, whatever your level. */
     var birthdayDance by mutableStateOf(false)
+
+    // MARK: Snowy Mart, tanghulu and picnics
+
+    /** Pay for everything in the basket; it goes into your picnic basket. */
+    fun checkout(basket: List<Snack>): Boolean {
+        if (basket.isEmpty() || basket.size > BASKET_SIZE || !pay(basket.sumOf { it.price })) return false
+        update { copy(pantry = basket.fold(pantry) { p, x -> p.add(x, 1) }) }
+        if (basket.size == BASKET_SIZE) sticker("mart")
+        return true
+    }
+
+    fun makeSkewer(pieces: List<Candied>): Boolean {
+        if (pieces.isEmpty()) return false
+        if (s.skewers.size >= MAX_SKEWERS) { say("You have $MAX_SKEWERS tanghulu already! Have a picnic first 🍡"); Audio.play(Sfx.Oops); return false }
+        if (!pay(pieces.size * TOPPING_PRICE)) return false
+        update { copy(skewers = skewers + listOf(pieces.take(STICK_SIZE))) }
+        sticker("skewer")
+        return true
+    }
+
+    /** Take one food out of the picnic basket to start eating it. */
+    fun openSnack(x: Snack) = update { copy(pantry = if (pantry.n(x) <= 1) pantry - x else pantry.add(x, -1)) }
+    fun openSkewer(i: Int) = update { copy(skewers = skewers.filterIndexed { k, _ -> k != i }) }
+
+    /** Somebody took a bite. [friend] = null is you (+energy). The first bite you feed a friend each day is +1 💖. */
+    fun bite(friend: Npc?, energy: Int) {
+        Audio.play(Sfx.Munch)
+        if (friend == null) { update { copy(energy = (this.energy + energy).coerceAtMost(100)) }; return }
+        if (friend.name in s.fedToday) return
+        update { copy(fedToday = fedToday + friend.name, hearts = hearts.add(friend.name, 1).mapValues { it.value.coerceAtMost(5) }) }
+        sticker("picnic")
+        checkBestFriend(friend)
+    }
+
+    /** Where the next picnic is: at your house or in the Snow Park (not saved). */
+    var picnicInPark by mutableStateOf(false)
 
     // MARK: Elf's Restaurant
 

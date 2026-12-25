@@ -1,7 +1,6 @@
 package com.lexi.christmastown
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -10,16 +9,23 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -29,10 +35,10 @@ import kotlin.math.roundToInt
 object Sprites {
     private val palette = HashMap<Char, Int>()
     private val sprites = HashMap<String, List<String>>()
-    private val cache = HashMap<String, ImageBitmap>()
 
     fun load(context: Context) {
         if (sprites.isNotEmpty()) return
+        Art.load(context.assets)
         var current: String? = null
         context.assets.open("sprites.txt").bufferedReader().forEachLine { line ->
             when {
@@ -47,74 +53,90 @@ object Sprites {
 
     fun rows(name: String): List<String> = sprites[name] ?: emptyList()
 
-    /** Lays [top] over [base]: any non-"." pixel in [top] wins. */
-    fun overlay(base: List<String>, top: List<String>): List<String> {
-        val width = maxOf(base.maxOfOrNull { it.length } ?: 0, top.maxOfOrNull { it.length } ?: 0)
-        val grid = (0 until maxOf(base.size, top.size)).map { y -> (base.getOrNull(y) ?: "").padEnd(width, '.').toCharArray() }
-        top.forEachIndexed { y, row -> row.forEachIndexed { x, ch -> if (ch != '.') grid[y][x] = ch } }
-        return grid.map { String(it) }
-    }
-
-    fun bitmap(key: String, rows: List<String>, recolor: Map<Char, Color> = emptyMap()): ImageBitmap = cache.getOrPut(key) {
-        val w = rows.maxOfOrNull { it.length } ?: 1
-        val h = rows.size.coerceAtLeast(1)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        rows.forEachIndexed { y, row ->
-            row.forEachIndexed { x, ch ->
-                val c = recolor[ch]?.toArgb() ?: palette[ch]
-                if (c != null) bmp.setPixel(x, y, c)
+    /** The old pixel art, one square per letter (only used when there's no painted picture yet). */
+    fun bitmap(key: String, rows: List<String>, recolor: Map<Char, Color> = emptyMap()): ImageBitmap =
+        paint(key, (rows.maxOfOrNull { it.length } ?: 1) * 8, rows.size.coerceAtLeast(1) * 8) {
+            rows.forEachIndexed { y, row ->
+                row.forEachIndexed { x, ch -> (recolor[ch] ?: palette[ch]?.let { Color(it) })?.let { drawRect(it, Offset(x * 8f, y * 8f), Size(8f, 8f)) } }
             }
         }
-        bmp.asImageBitmap()
+
+    /** A picture by name: the painted art if there is one, else the old pixel sprite. */
+    fun named(name: String): ImageBitmap = cached("art|$name") { Art.image(name) } ?: bitmap("px|$name", rows(name))
+
+    private val artCache = object : LinkedHashMap<String, ImageBitmap?>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap?>?) = size > 110   // keeps memory small on phones
+    }
+    private fun cached(key: String, make: () -> ImageBitmap?): ImageBitmap? {
+        if (artCache.containsKey(key)) return artCache[key]
+        return make().also { artCache[key] = it }
     }
 
-    fun named(name: String, recolor: Map<Char, Color> = emptyMap(), tag: String = ""): ImageBitmap =
-        bitmap("$name|$tag", rows(name), recolor)
+    /** Paints a new picture in code (and remembers it). */
+    fun paint(key: String, w: Int, h: Int, draw: DrawScope.() -> Unit): ImageBitmap = cached(key) {
+        ImageBitmap(w, h).also { CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(it), Size(w.toFloat(), h.toFloat()), draw) }
+    }!!
+
+    /** How big a thing is on the old pixel grid; rooms use this to size furniture. */
+    fun grid(name: String): IntSize = when (name) {
+        "garland" -> IntSize(32, 8); "rug" -> IntSize(30, 9); "table" -> IntSize(20, 12)
+        else -> rows(name).let { r -> IntSize(r.maxOfOrNull { it.length } ?: 16, r.size.coerceAtLeast(1)) }
+    }
+
+    /** A toy painted in the colour you picked. */
+    fun painted(name: String, c: Color): ImageBitmap {
+        val img = named(name)
+        return paint("painted|$name|$c", img.width, img.height) { drawImage(img); drawRect(c.copy(alpha = 0.42f), blendMode = BlendMode.SrcAtop) }
+    }
+
+    /** The birthday cake with the candle flame gone. */
+    fun cakeBlownOut(): ImageBitmap {
+        val img = named("cake")
+        return paint("cake|out", img.width, img.height) { clipRect(top = size.height * 0.165f) { drawImage(img) } }
+    }
 
     // MARK: Elves
 
-    private fun shade(c: Color, f: Float) = Color(c.red * f, c.green * f, c.blue * f, 1f)
+    fun elf(look: ElfLook, mood: Mood = Mood.Happy): ImageBitmap = paint("elf|$look|$mood", 300, 360) { drawChibiElf(look, mood = mood) }
 
-    fun elfColors(look: ElfLook): Map<Char, Color> {
-        val skin = ElfColors.skins[look.skin % ElfColors.skins.size]
-        val hair = ElfColors.hairs[look.hairColor % ElfColors.hairs.size]
-        val outfit = ElfColors.clothes[look.outfitColor % ElfColors.clothes.size]
-        return mapOf(
-            'S' to skin, 'Z' to shade(skin, 0.85f),
-            'H' to hair, 'J' to shade(hair, 0.75f),
-            'O' to outfit, 'Q' to shade(outfit, 0.72f),
-            'T' to ElfColors.clothes[look.hatColor % ElfColors.clothes.size],
-            'E' to ElfColors.eyes[look.eye % ElfColors.eyes.size],
-        )
-    }
-
-    fun elf(look: ElfLook): ImageBitmap {
-        var rows = rows("elf_base")
-        look.outfit.sprite?.let { rows = overlay(rows, rows(it)) }
-        look.accessory.sprite?.let { rows = overlay(rows, rows(it)) }
-        rows = overlay(rows, rows(look.hairStyle.sprite))
-        look.hat.sprite?.let { rows = overlay(rows, rows(it)) }
-        return bitmap("elf|$look", rows, elfColors(look))
-    }
-
-    /** The same elf seen from behind: back of the head, same hair, outfit and hat. */
-    fun elfBack(look: ElfLook): ImageBitmap {
-        var rows = rows("elf_back")
-        look.outfit.sprite?.let { rows = overlay(rows, rows(it)) }
-        rows = overlay(rows, rows(look.hairStyle.sprite))
-        if (look.hairStyle == HairStyle.Long) rows = overlay(rows, rows("hairback_long"))
-        look.hat.sprite?.let { rows = overlay(rows, rows(it)) }
-        return bitmap("elfback|$look", rows, elfColors(look))
-    }
+    /** The same elf seen from behind. */
+    fun elfBack(look: ElfLook): ImageBitmap = paint("elfback|$look", 300, 360) { drawChibiElf(look, back = true) }
 
     // MARK: Reindeer (with their decorations)
 
     fun reindeer(name: String, decos: Set<Deco>): ImageBitmap {
-        var rows = rows("reindeer")
-        for (d in Deco.entries) if (d in decos) rows = overlay(rows, rows(d.sprite))
-        val nose = if (name == "Rudolph") hex(0xFF2E3E) else hex(0x2B1D2E)
-        return bitmap("rd|${name == "Rudolph"}|${decos.sorted()}", rows, mapOf('N' to nose))
+        val img = named("reindeer")
+        return paint("rd|${name == "Rudolph"}|${decos.sorted()}", img.width, img.height) { drawImage(img); reindeerExtras(decos, name == "Rudolph") }
     }
+}
+
+/** Where the nose is on the reindeer picture (parts of its width and height). */
+val REINDEER_NOSE = Offset(0.281f, 0.455f)
+
+/** Decorations painted onto the reindeer picture, and Rudolph's red nose. */
+private fun DrawScope.reindeerExtras(decos: Set<Deco>, rudolph: Boolean) {
+    val w = size.width; val h = size.height; val k = w / 320f
+    fun p(x: Float, y: Float) = Offset(x * w, y * h)
+    fun shape(vararg q: Pair<Float, Float>) = Path().apply { q.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * w, y * h) else lineTo(x * w, y * h) }; close() }
+    fun fill(path: Path, c: Color) { drawPath(path, c); drawPath(path, androidx.compose.ui.graphics.lerp(c, Color(0xFF5A2A3A), 0.45f), style = Stroke(3.4f * k, join = StrokeJoin.Round)) }
+    val red = Color(0xFFF2607A); val gold = Color(0xFFFFCB57)
+    if (Deco.Blanket in decos) {
+        fill(shape(0.53f to 0.545f, 0.60f to 0.535f, 0.685f to 0.55f, 0.70f to 0.74f, 0.61f to 0.765f, 0.525f to 0.745f), red)
+        drawLine(gold, p(0.53f, 0.715f), p(0.698f, 0.715f), 5f * k)
+        drawCircle(Color.White, 7f * k, p(0.612f, 0.63f))
+    }
+    if (Deco.Scarf in decos) {
+        fill(shape(0.44f to 0.57f, 0.50f to 0.575f, 0.50f to 0.80f, 0.445f to 0.80f), red); drawLine(Color.White, p(0.45f, 0.75f), p(0.495f, 0.75f), 6f * k)
+        fill(shape(0.365f to 0.55f, 0.51f to 0.525f, 0.515f to 0.62f, 0.37f to 0.645f), red); drawLine(Color.White, p(0.42f, 0.55f), p(0.425f, 0.625f), 6f * k)
+    }
+    if (Deco.Bells in decos) for ((x, y) in listOf(0.375f to 0.625f, 0.42f to 0.655f, 0.47f to 0.64f)) {
+        drawCircle(Color(0xFFB07A1E), 9.5f * k, p(x, y)); drawCircle(gold, 7f * k, p(x, y)); drawCircle(Color(0xFFB07A1E), 2f * k, p(x, y + 0.012f))
+    }
+    if (Deco.Lights in decos) for ((i, q) in listOf(0.285f to 0.05f, 0.30f to 0.14f, 0.355f to 0.16f, 0.565f to 0.05f, 0.545f to 0.14f, 0.465f to 0.16f, 0.50f to 0.21f).withIndex()) {
+        val c = listOf(red, gold, Color(0xFF7EC8F0), Color(0xFF6FD08C))[i % 4]
+        drawCircle(c.copy(alpha = 0.4f), 11f * k, p(q.first, q.second)); drawCircle(c, 6.5f * k, p(q.first, q.second)); drawCircle(Color.White, 2f * k, p(q.first - 0.006f, q.second - 0.008f))
+    }
+    if (rudolph) { val n = REINDEER_NOSE; drawCircle(Color(0xFFB3202F), 13f * k, p(n.x, n.y)); drawCircle(Color(0xFFFF3B4E), 11f * k, p(n.x, n.y)); drawCircle(Color.White.copy(alpha = 0.8f), 3f * k, p(n.x - 0.01f, n.y - 0.015f)) }
 }
 
 /** A reindeer with its decorations. Rudolph's nose glows (and pulses). */
@@ -127,10 +149,10 @@ fun ReindeerPx(name: String, decos: Set<Deco>, height: Dp, modifier: Modifier = 
     } else 0f
     val width = height * (img.width.toFloat() / img.height)
     Canvas(modifier.size(width, height).graphicsLayer { if (flip) scaleX = -1f }) {
-        val px = size.height / img.height
-        val nose = Offset(1.5f * px, 7.5f * px)
+        val px = size.height / 18f
+        val nose = Offset(REINDEER_NOSE.x * size.width, REINDEER_NOSE.y * size.height)
         if (glow > 0f) drawCircle(Brush.radialGradient(listOf(hex(0xFF4050).copy(alpha = 0.7f * glow), Color.Transparent), nose, px * 6 * (0.8f + glow * 0.4f)), px * 6 * (0.8f + glow * 0.4f), nose)
-        drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None)
+        drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
         if (glow > 0f) drawCircle(Color.White.copy(alpha = 0.6f * glow), px * 0.6f, nose + Offset(-0.2f * px, -0.3f * px))
     }
 }
@@ -138,11 +160,11 @@ fun ReindeerPx(name: String, decos: Set<Deco>, height: Dp, modifier: Modifier = 
 /** Draws a sprite inside a Canvas (for the fast mini-games), [h] tall in pixels, top-left at [at]. */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.sprite(img: ImageBitmap, at: Offset, h: Float, alpha: Float = 1f) {
     val w = h * img.width / img.height
-    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), alpha = alpha, filterQuality = FilterQuality.None)
+    drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium)
 }
 
 /**
- * Draws a pixel sprite [height] tall (width keeps the sprite's shape), with sharp pixels.
+ * Draws a picture [height] tall (width keeps its shape).
  * [reveal] (0..1) shows only the top part, used when building toys.
  */
 @Composable
@@ -156,7 +178,7 @@ fun Px(image: ImageBitmap, height: Dp, modifier: Modifier = Modifier, reveal: Fl
                 srcSize = IntSize(image.width, image.height),
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
                 alpha = alpha,
-                filterQuality = FilterQuality.None,
+                filterQuality = FilterQuality.Medium,
             )
         }
     }

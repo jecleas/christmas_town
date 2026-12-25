@@ -315,17 +315,6 @@ private fun kindsFor(t: Toy) = when (t) {
     Toy.SnowGlobe -> listOf(StepKind.Fill, StepKind.Dots, StepKind.Paint)
 }
 
-/** Which pixel letter in the toy's sprite gets your chosen color. */
-private fun paintChar(t: Toy) = when (t) {
-    Toy.Teddy -> 'b'
-    Toy.CandyCane, Toy.Train, Toy.Drum -> 'r'
-    Toy.Doll -> 'p'
-    Toy.Robot -> 'y'
-    Toy.RockingHorse -> 'r'
-    Toy.YoYo -> 'r'
-    Toy.SnowGlobe -> 'd'
-}
-
 private fun fillHint(t: Toy) = when (t) {
     Toy.Teddy -> "Tap the teddy to stuff it with fluffy cotton! ☁️"
     Toy.CandyCane -> "Tap to pull and stretch the sugar! 🍬"
@@ -386,7 +375,7 @@ private fun ToyMaker(game: GameState) {
 
     val stepFrac = when (kind) { StepKind.Fill -> taps / FILL_TAPS.toFloat(); StepKind.Dots -> dots / 5f; else -> 0f }
     val reveal = if (done) 1f else ((step - 1).coerceAtLeast(0) + stepFrac) / kinds.size
-    val image = paint?.let { Sprites.bitmap("toy|${toy.name}|$it", Sprites.rows(toy.sprite), mapOf(paintChar(toy) to it)) } ?: Sprites.named(toy.sprite)
+    val image = paint?.let { Sprites.painted(toy.sprite, it) } ?: Sprites.named(toy.sprite)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         JobChip(game, JobKind.Toys)

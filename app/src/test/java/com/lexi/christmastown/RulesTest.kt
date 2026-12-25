@@ -77,6 +77,24 @@ class RulesTest {
         assertEquals(0, old.myBirthMonth)
     }
 
+    @Test fun snowyMartAndTanghulu() {
+        assertEquals(5, BASKET_SIZE)
+        for (a in Aisle.entries) assertEquals(6, Snack.entries.count { it.aisle == a })
+        assertTrue(Snack.entries.filter { it.eat == Eat.Fork }.map { it.title }.containsAll(listOf("Cup Ramen", "Udon")))
+        assertTrue(Snack.entries.all { it.price > 0 && it.energy > 0 })
+        assertTrue(Candied.entries.size >= 10)
+        // an old save has an empty picnic basket, and a new one keeps your food and tanghulu
+        val old = json.decodeFromString<Save>("""{"name":"Lexi","money":4321,"day":30}""")
+        assertTrue(old.pantry.isEmpty() && old.skewers.isEmpty() && old.fedToday.isEmpty())
+        val again = json.decodeFromString<Save>(json.encodeToString(old.copy(pantry = mapOf(Snack.Ramen to 2), skewers = listOf(listOf(Candied.Strawberry, Candied.Snowman)))))
+        assertEquals(2, again.pantry[Snack.Ramen]); assertEquals(Candied.Snowman, again.skewers[0][1]); assertEquals(4321, again.money)
+    }
+
+    @Test fun santasJobsAreCardsAndEverythingElseIsOnTheMainScreen() {
+        for (p in listOf(Place.Greenhouse, Place.Bakery, Place.Stable, Place.Workshop, Place.SantaList, Place.Sleigh)) assertEquals(Side.Work, p.side)
+        for (p in listOf(Place.Work, Place.Market, Place.Tanghulu, Place.Picnic, Place.Restaurant, Place.Town, Place.Party, Place.Bank)) assertTrue(p.side == Side.Left || p.side == Side.Right)
+    }
+
     @Test fun christmasEveAfterTenWorkdays() = assertEquals(10, CHRISTMAS_EVE_WORKDAYS)
 
     @Test fun eightLevelsReachedBeforeChristmasEve() {

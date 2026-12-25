@@ -45,6 +45,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -68,7 +71,7 @@ import kotlin.math.sin
 // MARK: - Text & buttons
 
 val Pixelify = FontFamily(
-    listOf(400, 500, 600, 700).map { w -> Font(R.font.pixelify, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))) }
+    listOf(400, 500, 600, 700).map { w -> Font(R.font.fredoka, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))) }
 )
 
 @Composable
@@ -88,18 +91,25 @@ fun Modifier.squish(enabled: Boolean = true, onClick: () -> Unit): Modifier {
         .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
 }
 
-/** Pixel-style panel: square-ish corners and a thick dark border. */
-fun Modifier.panel(color: Color = Pal.cream, border: Color = Pal.ink, radius: Dp = 10.dp) =
+/** A soft rounded card with a warm outline. */
+fun Modifier.panel(color: Color = Pal.cream, border: Color = Pal.ink, radius: Dp = 16.dp) =
     this.background(border, RoundedCornerShape(radius))
-        .padding(3.dp)
-        .background(color, RoundedCornerShape(radius - 3.dp))
+        .padding(2.5.dp)
+        .background(color, RoundedCornerShape((radius - 2.5.dp).coerceAtLeast(2.dp)))
 
+/** A glossy jelly button. */
 @Composable
 fun Btn(color: Color, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    val edge = lerp(color, Pal.ink, 0.45f)
     Box(modifier.squish(enabled) { Audio.play(Sfx.Tap); onClick() }) {
-        Box(Modifier.matchParentSize().offset(y = 4.dp).background(Pal.ink, RoundedCornerShape(10.dp)))
+        Box(Modifier.matchParentSize().offset(y = 4.dp).background(edge, RoundedCornerShape(18.dp)))
         Row(
-            Modifier.fillMaxWidth().panel(color).padding(horizontal = 14.dp, vertical = 9.dp),
+            Modifier.fillMaxWidth().panel(color, edge, 18.dp)
+                .drawBehind {
+                    val m = 7.dp.toPx()
+                    drawRoundRect(Color.White.copy(alpha = 0.26f), Offset(m, 3.dp.toPx()), Size(size.width - 2 * m, size.height * 0.36f), CornerRadius(12.dp.toPx()))
+                }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
@@ -113,7 +123,7 @@ fun Btn(text: String, color: Color, size: Int = 18, modifier: Modifier = Modifie
 
 @Composable
 fun Tag(text: String, color: Color = Pal.red, size: Int = 14) {
-    Txt(text, size, Color.White, modifier = Modifier.background(color, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
+    Txt(text, size, Color.White, modifier = Modifier.background(color, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 2.dp))
 }
 
 @Composable
@@ -134,34 +144,38 @@ fun Snow(now: Long, modifier: Modifier = Modifier, count: Int = 50) {
             val x = ((i * 97) % 1000) / 1000f * size.width + sin(t * 0.8f + i) * 12f
             val y = ((i * 53 % 1000) / 1000f * size.height + t * speed * density) % size.height
             val r = (2 + i % 3) * density
-            drawRect(Color.White.copy(alpha = 0.85f), Offset(x, y), Size(r, r))
+            drawCircle(Color.White.copy(alpha = 0.8f), r * 0.75f, Offset(x, y))
         }
     }
 }
 
 fun backgroundFor(p: Place?): Brush = when (p) {
-    null, Place.Decorate, Place.Snacks, Place.Phone -> Brush.verticalGradient(listOf(hex(0x1D2B53), hex(0x3B4A8A)))
+    null, Place.Decorate, Place.Snacks, Place.Phone -> Brush.verticalGradient(listOf(hex(0x5D6BB8), hex(0xB59BDD)))
     Place.Greenhouse -> Brush.verticalGradient(listOf(hex(0xBFE9F5), hex(0xE7F7EC)))
     Place.Bakery -> Brush.verticalGradient(listOf(hex(0xFFE3C2), hex(0xF6C08E)))
-    Place.Stable -> Brush.verticalGradient(listOf(hex(0x2F3F73), hex(0x6C5B8E)))
+    Place.Stable -> Brush.verticalGradient(listOf(hex(0x6476B8), hex(0xB69AD0)))
     Place.Workshop -> Brush.verticalGradient(listOf(hex(0xFFD9D2), hex(0xF2A8A0)))
-    Place.SantaList, Place.Sleigh -> Brush.verticalGradient(listOf(hex(0x7A1E2E), hex(0xB8364A)))
-    Place.Friends, Place.Closet -> Brush.verticalGradient(listOf(hex(0x2C4F8C), hex(0x8FB9E8)))
+    Place.SantaList, Place.Sleigh -> Brush.verticalGradient(listOf(hex(0xC84C64), hex(0xF08E9B)))
+    Place.Friends, Place.Closet -> Brush.verticalGradient(listOf(hex(0x5C8BD6), hex(0xA9CDF2)))
     Place.Shop -> Brush.verticalGradient(listOf(hex(0xE6DAFF), hex(0xC6B1F2)))
-    Place.Park -> Brush.verticalGradient(listOf(hex(0x2C4F8C), hex(0x9BC8EE)))
+    Place.Park -> Brush.verticalGradient(listOf(hex(0x5C8BD6), hex(0xB4D9F5)))
     Place.Pets -> Brush.verticalGradient(listOf(hex(0xFFE3B0), hex(0xF7C27A)))
-    Place.Advent -> Brush.verticalGradient(listOf(hex(0x1D2B53), hex(0x7A1E2E)))
-    Place.Stickers -> Brush.verticalGradient(listOf(hex(0x5B3A8C), hex(0x9B6BE0)))
-    Place.Party -> Brush.verticalGradient(listOf(hex(0x3A1F5C), hex(0xC2407E)))
+    Place.Advent -> Brush.verticalGradient(listOf(hex(0x5D6BB8), hex(0xD0607A)))
+    Place.Stickers -> Brush.verticalGradient(listOf(hex(0x8463C8), hex(0xC79BEA)))
+    Place.Party -> Brush.verticalGradient(listOf(hex(0x7B4FB5), hex(0xEE76A8)))
     Place.Bank -> Brush.verticalGradient(listOf(hex(0xFFF1C9), hex(0xE9C77B)))
-    Place.Town -> Brush.verticalGradient(listOf(hex(0x2C4F8C), hex(0x9BC8EE)))
-    Place.House -> Brush.verticalGradient(listOf(hex(0x3A2A4A), hex(0x7A5A6A)))
-    Place.Mail -> Brush.verticalGradient(listOf(hex(0x7A1E2E), hex(0xD9A066)))
-    Place.Restaurant -> Brush.verticalGradient(listOf(hex(0x5A1A14), hex(0xC0392B)))
+    Place.Work -> Brush.verticalGradient(listOf(hex(0xC84C64), hex(0xF3A3A0)))
+    Place.Market -> Brush.verticalGradient(listOf(hex(0xD9F3EC), hex(0xFDE4EC)))
+    Place.Tanghulu -> Brush.verticalGradient(listOf(hex(0xFFE1EA), hex(0xFFF3E4)))
+    Place.Picnic -> Brush.verticalGradient(listOf(hex(0xFFE9D6), hex(0xFFF6E8)))
+    Place.Town -> Brush.verticalGradient(listOf(hex(0x5C8BD6), hex(0xB4D9F5)))
+    Place.House -> Brush.verticalGradient(listOf(hex(0x8A6BA6), hex(0xD79BB0)))
+    Place.Mail -> Brush.verticalGradient(listOf(hex(0xC84C64), hex(0xF3B98C)))
+    Place.Restaurant -> Brush.verticalGradient(listOf(hex(0xB8443F), hex(0xEE8B78)))
     Place.Birthday -> Brush.verticalGradient(listOf(hex(0x5B3A8C), hex(0xFF8FB0)))
 }
 
-private val darkPlaces = setOf(null, Place.Decorate, Place.Snacks, Place.Phone, Place.Stable, Place.SantaList, Place.Sleigh, Place.Friends, Place.Closet, Place.Park, Place.Advent, Place.Stickers, Place.Party, Place.Town, Place.House, Place.Mail, Place.Restaurant, Place.Birthday)
+private val darkPlaces = setOf(null, Place.Decorate, Place.Snacks, Place.Phone, Place.Stable, Place.SantaList, Place.Sleigh, Place.Friends, Place.Closet, Place.Park, Place.Advent, Place.Stickers, Place.Party, Place.Town, Place.House, Place.Mail, Place.Restaurant, Place.Birthday, Place.Work)
 fun textOn(p: Place?) = if (p in darkPlaces) Color.White else Pal.ink
 
 // MARK: - The whole app
@@ -194,6 +208,10 @@ fun GameApp(game: GameState) {
                 Place.Stickers -> Music.JingleBells
                 Place.Party -> Music.WeWish
                 Place.Bank -> Music.JollyOldStNicholas
+                Place.Work -> Music.DeckTheHalls
+                Place.Market -> Music.JingleBells
+                Place.Tanghulu -> Music.JollyOldStNicholas
+                Place.Picnic -> Music.OChristmasTree
                 Place.Town -> Music.GoodKingWenceslas
                 Place.House -> Music.SilentNight
                 Place.Mail -> Music.JollyOldStNicholas
@@ -250,6 +268,10 @@ private fun PlaceScreen(game: GameState, p: Place) = when (p) {
     Place.Stickers -> StickerScreen(game)
     Place.Party -> PartyScreen(game)
     Place.Bank -> BankScreen(game)
+    Place.Work -> WorkScreen(game)
+    Place.Market -> MarketScreen(game)
+    Place.Tanghulu -> TanghuluScreen(game)
+    Place.Picnic -> PicnicScreen(game)
     Place.Town -> TownScreen(game)
     Place.House -> FriendHouseScreen(game)
     Place.Mail -> MailScreen(game)
