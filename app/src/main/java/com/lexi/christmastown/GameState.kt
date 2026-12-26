@@ -807,7 +807,7 @@ class GameState(private val prefs: SharedPreferences) {
     /** The Back button: places in town go back to the Town map, everything else to your house. */
     fun back() {
         val toTown = fromTown || place == Place.House
-        place = when { toTown && place != Place.Town -> Place.Town; place?.side == Side.Work -> Place.Work; else -> null }
+        place = if (toTown && place != Place.Town) Place.Town else null
         fromTown = false
     }
 

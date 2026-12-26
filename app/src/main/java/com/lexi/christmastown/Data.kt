@@ -554,17 +554,16 @@ val stickerPrizes: List<Pair<Int, Surprise>> = listOf(
 
 // MARK: - Activities (the icons on the main screen)
 
-enum class Side { Left, Right, Work, Hidden }   // Work places are cards on the Work screen;   // Hidden places open from the buttons at the bottom of the main screen   // Hidden places open from the buttons at the bottom of the main screen
+enum class Side { Left, Right, Hidden }   // Hidden places open from the buttons at the bottom of the main screen
 
-/** Each icon on the main screen. [sprite] is its pixel-art picture ("" = drawn specially). */
+/** Each icon on the main screen, in order: Santa's six work places come first on the left. [sprite] is its pixel-art picture ("" = drawn specially). */
 enum class Place(val title: String, val sprite: String, val side: Side, val color: Color) {
-    Greenhouse("Greenhouse", "wheat", Side.Work, hex(0x3FAF5A)),
-    Bakery("Bakery", "cookie_sugar", Side.Work, hex(0xE0843A)),
-    Stable("Stable", "reindeer", Side.Work, hex(0x9A5B34)),
-    Workshop("Workshop", "teddy", Side.Work, hex(0xE5394B)),
-    SantaList("Santa's List", "santa", Side.Work, hex(0xA02338)),
-    Sleigh("Sleigh", "sleigh", Side.Work, hex(0x3D6FD6)),
-    Work("Work", "work", Side.Left, hex(0xE9546B)),
+    Greenhouse("Greenhouse", "wheat", Side.Left, hex(0x3FAF5A)),
+    Bakery("Bakery", "cookie_sugar", Side.Left, hex(0xE0843A)),
+    Stable("Stable", "reindeer", Side.Left, hex(0x9A5B34)),
+    Workshop("Workshop", "teddy", Side.Left, hex(0xE5394B)),
+    SantaList("Santa's List", "santa", Side.Left, hex(0xA02338)),
+    Sleigh("Sleigh", "sleigh", Side.Left, hex(0x3D6FD6)),
     Market("Snowy Mart", "market", Side.Left, hex(0x5CC4B4)),
     Tanghulu("Tanghulu", "tanghulu", Side.Left, hex(0xF7749C)),
     Picnic("Picnic", "picnic", Side.Left, hex(0xE0843A)),
@@ -578,7 +577,7 @@ enum class Place(val title: String, val sprite: String, val side: Side, val colo
     Phone("Phone", "phone", Side.Right, hex(0x3D6FD6)),
     Snacks("Snacks", "cocoa_mug", Side.Right, hex(0xC98B5E)),
     Pets("Pets", "pet_penguin", Side.Right, hex(0xF2A93B)),
-    Town("Town", "town", Side.Left, hex(0x3D6FD6)),
+    Town("Town", "town", Side.Right, hex(0x3D6FD6)),
     House("House", "house", Side.Hidden, hex(0x9A5B34)),
     Mail("Mailbox", "mailbox", Side.Hidden, hex(0xE5394B)),
     Birthday("Birthday Party", "cake", Side.Hidden, hex(0xFF8FB0)),   // visiting a friend (GameState.visiting)

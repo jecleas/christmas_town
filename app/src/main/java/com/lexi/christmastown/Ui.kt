@@ -164,7 +164,6 @@ fun backgroundFor(p: Place?): Brush = when (p) {
     Place.Stickers -> Brush.verticalGradient(listOf(hex(0x8463C8), hex(0xC79BEA)))
     Place.Party -> Brush.verticalGradient(listOf(hex(0x7B4FB5), hex(0xEE76A8)))
     Place.Bank -> Brush.verticalGradient(listOf(hex(0xFFF1C9), hex(0xE9C77B)))
-    Place.Work -> Brush.verticalGradient(listOf(hex(0xC84C64), hex(0xF3A3A0)))
     Place.Market -> Brush.verticalGradient(listOf(hex(0xD9F3EC), hex(0xFDE4EC)))
     Place.Tanghulu -> Brush.verticalGradient(listOf(hex(0xFFE1EA), hex(0xFFF3E4)))
     Place.Picnic -> Brush.verticalGradient(listOf(hex(0xFFE9D6), hex(0xFFF6E8)))
@@ -175,7 +174,7 @@ fun backgroundFor(p: Place?): Brush = when (p) {
     Place.Birthday -> Brush.verticalGradient(listOf(hex(0x5B3A8C), hex(0xFF8FB0)))
 }
 
-private val darkPlaces = setOf(null, Place.Decorate, Place.Snacks, Place.Phone, Place.Stable, Place.SantaList, Place.Sleigh, Place.Friends, Place.Closet, Place.Park, Place.Advent, Place.Stickers, Place.Party, Place.Town, Place.House, Place.Mail, Place.Restaurant, Place.Birthday, Place.Work)
+private val darkPlaces = setOf(null, Place.Decorate, Place.Snacks, Place.Phone, Place.Stable, Place.SantaList, Place.Sleigh, Place.Friends, Place.Closet, Place.Park, Place.Advent, Place.Stickers, Place.Party, Place.Town, Place.House, Place.Mail, Place.Restaurant, Place.Birthday)
 fun textOn(p: Place?) = if (p in darkPlaces) Color.White else Pal.ink
 
 // MARK: - The whole app
@@ -208,7 +207,6 @@ fun GameApp(game: GameState) {
                 Place.Stickers -> Music.JingleBells
                 Place.Party -> Music.WeWish
                 Place.Bank -> Music.JollyOldStNicholas
-                Place.Work -> Music.DeckTheHalls
                 Place.Market -> Music.JingleBells
                 Place.Tanghulu -> Music.JollyOldStNicholas
                 Place.Picnic -> Music.OChristmasTree
@@ -272,7 +270,6 @@ private fun PlaceScreen(game: GameState, p: Place) = when (p) {
     Place.Stickers -> StickerScreen(game)
     Place.Party -> PartyScreen(game)
     Place.Bank -> BankScreen(game)
-    Place.Work -> WorkScreen(game)
     Place.Market -> MarketScreen(game)
     Place.Tanghulu -> TanghuluScreen(game)
     Place.Picnic -> PicnicScreen(game)

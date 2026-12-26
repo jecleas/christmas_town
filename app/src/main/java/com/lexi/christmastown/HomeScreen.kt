@@ -127,10 +127,10 @@ fun HubScreen(game: GameState) {
     }
 }
 
-/** One side of the main screen: five places at a time, with an arrow to see the rest. */
+/** One side of the main screen: Santa's six work places on the left (five places on the right), with an arrow to see the rest. */
 @Composable
 private fun IconColumn(game: GameState, side: Side, modifier: Modifier) {
-    val pages = remember { Place.entries.filter { it.side == side }.chunked(5) }
+    val pages = remember { Place.entries.filter { it.side == side }.chunked(if (side == Side.Left) 6 else 5) }
     var page by rememberSaveable { mutableIntStateOf(0) }
     Column(modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         androidx.compose.animation.Crossfade(page, label = "icons") { p ->
@@ -174,7 +174,6 @@ fun badge(game: GameState, p: Place): String? {
         else -> "!"
     }
     return when (p) {
-        Place.Work -> Place.entries.count { it.side == Side.Work && badge(game, it) == "!" }.takeIf { it > 0 && !s.paidToday }?.toString() ?: if (s.paidToday) "✓" else null
         Place.Picnic -> (s.pantry.values.sum() + s.skewers.size).takeIf { it > 0 }?.toString()
         Place.Greenhouse -> if (s.plots.any { it.stage(game.now) == 3 || it.stage(game.now) == 1 }) "!" else null
         Place.Bakery -> jobBadge(JobKind.Bake, 1)
