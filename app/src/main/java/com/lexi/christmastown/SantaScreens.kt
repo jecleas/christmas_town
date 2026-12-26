@@ -83,14 +83,7 @@ fun SantaListScreen(game: GameState) {
 fun SleighScreen(game: GameState) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WorkmateBar(game, Place.Sleigh)
-        Box(Modifier.size(300.dp, 170.dp), contentAlignment = Alignment.BottomCenter) {
-            Bob(5f, 900) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Px("sleigh", 80.dp)
-                    Box(Modifier.offset(x = (-12).dp, y = (-30).dp)) { Px("santa", 80.dp) }
-                }
-            }
-        }
+        Bob(5f, 900) { SantaTeamPx(game.sleighTeam.map { it to game.decosOn(it) }, 340.dp, Modifier.padding(vertical = 14.dp)) }
         JobChip(game, JobKind.Deliver)
         Column(Modifier.fillMaxWidth().panel(hex(0xDDE7FF)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val job = game.s.jobs.firstOrNull { it.kind == JobKind.Deliver }
@@ -99,9 +92,6 @@ fun SleighScreen(game: GameState) {
                 job.finished -> Txt("All of today's presents are delivered! ✅", 19, Pal.darkGreen, align = TextAlign.Center)
                 else -> {
                     Txt("Steer around the clouds and drop presents down the chimneys of the nice houses!", 17, align = TextAlign.Center)
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (r in game.sleighTeam) ReindeerPx(r, game.decosOn(r), 34.dp, flip = true)
-                    }
                     Txt("Sleigh team: ${game.teamPower}/${game.sleighTeam.size} happy (fed & brushed). Change the team in the Stable 🦌", 13, Pal.brown, align = TextAlign.Center)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Px("gift", 30.dp); Txt("You have ${game.presents} presents to give" + if (game.s.wrapped > 0) " (${game.s.wrapped} wrapped)" else "", 16)

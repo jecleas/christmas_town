@@ -373,7 +373,7 @@ private fun OverlayCard(game: GameState) {
             }
             Overlay.ChristmasEve -> {
                 Txt("🌟 CHRISTMAS EVE! 🌟", 28, Pal.red)
-                Row(verticalAlignment = Alignment.Bottom) { Px("santa", 100.dp); Px("sleigh", 60.dp) }
+                SantaTeamPx(game.sleighTeam.map { it to game.decosOn(it) }, 290.dp)
                 Txt("Santa needs his best elf on the sleigh tonight. Deliver 8 presents to the nice kids!", 17, align = TextAlign.Center)
                 Btn("Hop on the sleigh! 🛷", Pal.red, modifier = Modifier.width(260.dp)) { game.startChristmasEve() }
             }

@@ -1,5 +1,10 @@
 package com.lexi.christmastown
 
+import kotlin.math.sin
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipPath
 import android.content.Context
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -142,6 +147,22 @@ object Sprites {
     /** The same elf seen from behind. */
     fun elfBack(look: ElfLook): ImageBitmap = friendArt(look)?.let { named("${it}_back") } ?: hero("back", look)
 
+    /** Santa sitting inside his sleigh: the near side of the sleigh is painted again in front of him. */
+    fun santaSleigh(): ImageBitmap {
+        val sleigh = named("sleigh"); val santa = named("santa")
+        val top = 34f
+        return paint("santa_sleigh", sleigh.width, sleigh.height + top.toInt()) {
+            drawImage(sleigh, topLeft = Offset(0f, top))
+            picture(santa, Offset(52f, 0f), Size(210f * santa.width / santa.height, 210f))
+            val near = Path().apply {
+                moveTo(0f, 41f + top)
+                for ((x, y) in listOf(31f to 26f, 49f to 38f, 67f to 64f, 90f to 79f, 105f to 100f, 115f to 126f, 133f to 141f, 151f to 141f, 164f to 131f, 169f to 110f, 182f to 97f, 197f to 97f, 261f to 76f, 287f to 77f, 320f to 246f, 0f to 246f)) lineTo(x, y + top)
+                close()
+            }
+            clipPath(near) { drawImage(sleigh, topLeft = Offset(0f, top)) }
+        }
+    }
+
     // MARK: Reindeer (with their decorations)
 
     fun reindeer(name: String, decos: Set<Deco>): ImageBitmap {
@@ -195,6 +216,33 @@ fun ReindeerPx(name: String, decos: Set<Deco>, height: Dp, modifier: Modifier = 
         drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
         if (glow > 0f) drawCircle(Color.White.copy(alpha = 0.6f * glow), px * 0.6f, nose + Offset(-0.2f * px, -0.3f * px))
     }
+}
+
+private val HARNESS = Color(0xFF8A5A3A)
+/** Where the harness is tied to Santa's sleigh (parts of the picture's width and height). */
+val SLEIGH_HOOK = Offset(0.85f, 0.56f)
+
+/** How wide [santaAndTeam] is, in units. */
+fun teamWidth(deer: Int) = 82f + 40f * deer
+
+/** Santa in his sleigh with the reindeer harnessed in front, flying right. [u] = pixels per unit, [t] = seconds (for the trotting). */
+fun DrawScope.santaAndTeam(sleigh: ImageBitmap, deer: List<ImageBitmap>, at: Offset, u: Float, t: Float) {
+    val sw = 72f * u; val sh = sw * sleigh.height / sleigh.width
+    fun spot(k: Int) = at + Offset((78f + k * 40f) * u, (4f + sin(t * 6 + k) * 2f) * u)
+    // the harness runs from the sleigh through every reindeer; it's drawn first so it passes behind them
+    var from = at + Offset(SLEIGH_HOOK.x * sw, SLEIGH_HOOK.y * sh)
+    for (k in deer.indices) { val to = spot(k) + Offset(24f * u, 23f * u); drawLine(HARNESS, from, to, 2.2f * u, cap = StrokeCap.Round); from = to }
+    picture(sleigh, at, Size(sw, sh))
+    deer.forEachIndexed { k, img -> val p = spot(k); scale(-1f, 1f, Offset(p.x + 24f * u, p.y)) { picture(img, p, Size(48f * u, 36f * u)) } }
+}
+
+/** The same picture as a composable, sized to fit [width]. */
+@Composable
+fun SantaTeamPx(team: List<Pair<String, Set<Deco>>>, width: Dp, modifier: Modifier = Modifier) {
+    val sleigh = Sprites.santaSleigh(); val deer = team.map { Sprites.reindeer(it.first, it.second) }
+    val units = teamWidth(deer.size); val scale = minOf(1.5f, width.value / units)
+    val t = rememberInfiniteTransition(label = "team").animateFloat(0f, 2f * Math.PI.toFloat(), infiniteRepeatable(tween(6000, easing = androidx.compose.animation.core.LinearEasing)), label = "team")
+    Canvas(modifier.size((units * scale).dp, (68f * scale).dp)) { santaAndTeam(sleigh, deer, Offset(0f, 2f * scale * density), scale * density, t.value) }
 }
 
 /** Draws a sprite inside a Canvas (for the fast mini-games), [h] tall in pixels, top-left at [at]. */

@@ -828,7 +828,7 @@ fun DeliveryScreen(game: GameState) {
         ) {
             val rd = remember(team) { team.associateWith { Sprites.reindeer(it, game.decosOn(it)) } }
             val cottages = listOf(Sprites.named("roof_nice"), Sprites.named("roof_naughty")); val puff = Sprites.named("cloud"); val gift = Sprites.named("gift"); val coal = Sprites.named("coal")
-            val sleigh = Sprites.named("sleigh"); val santa = Sprites.named("santa")
+            val santaSleigh = Sprites.santaSleigh()
             val shake = if (elapsed < bonkUntil) sin(elapsed * 60f) * 4f else 0f
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
@@ -856,17 +856,11 @@ fun DeliveryScreen(game: GameState) {
                 }
                 // sleigh, Santa and the reindeer team (flipped to face right)
                 val sy = (sleighY + shake) * u
-                sprite(santa, Offset((SLEIGH_X + 14) * u, sy - 26 * u), 52 * u)
-                sprite(sleigh, Offset(SLEIGH_X * u, sy + 6 * u), 46 * u)
-                team.forEachIndexed { k, name ->
-                    val rx = (SLEIGH_X + 104 + k * 40) * u; val ry = sy - 6 * u + sin(elapsed * 6 + k) * 3 * u
-                    drawLine(hex(0x8A5A3A), Offset((SLEIGH_X + 96) * u, sy + 20 * u), Offset(rx + 20 * u, ry + 28 * u), 2 * u)
-                    scale(-1f, 1f, Offset(rx + 20 * u, ry)) { sprite(rd.getValue(name), Offset(rx, ry), 36 * u) }
-                }
+                santaAndTeam(santaSleigh, team.map { rd.getValue(it) }, Offset(SLEIGH_X * u, sy - 10 * u), u, elapsed)
                 // Rudolph lights the way on foggy nights
                 if (flight.foggy) {
                     val lead = team.lastOrNull()
-                    val nose = Offset((SLEIGH_X + 104 + (team.size - 1) * 40 + 38) * u, sy + 9 * u)
+                    val nose = Offset((SLEIGH_X + 78 + (team.size - 1) * 40 + 34) * u, sy + 10 * u)
                     val glow = if (lead == "Rudolph" || "Rudolph" in game.reindeer) 1f else 0.6f
                     // a soft beam from the nose down to the rooftops, so you can still aim at chimneys
                     drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, hex(0x0E1633).copy(alpha = 0.6f)), nose + Offset(60 * u, 140 * u), 420 * u * glow), Offset.Zero, size)

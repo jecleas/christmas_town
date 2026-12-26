@@ -615,17 +615,27 @@ private fun SceneView(game: GameState, scene: Scene, st: Float) {
             drawLine(Pal.ink.copy(alpha = 0.3f), Offset(0f, groundY), Offset(size.width, groundY), 2 * u, cap = StrokeCap.Square)
         }
         if (scene.snow) Snow(game.now, count = 25)
+        val sled = scene.actors.firstOrNull { it.sprite == "santa_sleigh" }; val deer = scene.actors.firstOrNull { it.sprite == "reindeer" }
+        val flying = sled != null && deer != null
+        if (sled != null && deer != null) Canvas(Modifier.fillMaxSize()) {   // the harness, behind them both
+            val u = density; val img = Sprites.santaSleigh(); val w = sled.h * img.width.toFloat() / img.height
+            fun bottom(a: Actor) = SCREEN_H * 0.74f + 6f - a.up - a.dy * p + sin(st * 5f) * 2f
+            drawLine(hex(0x8A5A3A), Offset(((sled.x + sled.dx * p) * SCREEN_W + (SLEIGH_HOOK.x - 0.5f) * w) * u, (bottom(sled) - sled.h * (1 - SLEIGH_HOOK.y)) * u),
+                Offset((deer.x + deer.dx * p) * SCREEN_W * u, (bottom(deer) - deer.h * 0.36f) * u), 2.5f * u, cap = StrokeCap.Round)
+        }
         for ((i, a) in scene.actors.withIndex()) {
             val img: ImageBitmap = when {
                 a.sprite == "@me" -> Sprites.elf(game.s.look)
                 a.sprite.startsWith("@") -> Sprites.elf((npcs.firstOrNull { it.name == a.sprite.drop(1) } ?: npcs.first()).look)
+                a.sprite == "santa_sleigh" -> Sprites.santaSleigh()
                 else -> Sprites.named(a.sprite)
             }
             val w = a.h * img.width.toFloat() / img.height
             val cx = (a.x + a.dx * p) * SCREEN_W
-            val bob = sin(st * 5f + i * 1.7f) * 2f
+            val team = a.sprite == "santa_sleigh" || flying && a.sprite == "reindeer"
+            val bob = sin(st * 5f + if (team) 0f else i * 1.7f) * 2f   // a harnessed team bobs together
             val bottom = SCREEN_H * 0.74f + 6f - a.up - a.dy * p + bob
-            Px(img, a.h.dp, Modifier.offset((cx - w / 2).dp, (bottom - a.h).dp).graphicsLayer { if (a.flip) scaleX = -1f })
+            Px(img, a.h.dp, Modifier.offset((cx - w / 2).dp, (bottom - a.h).dp).graphicsLayer { if (a.flip || a.sprite == "reindeer" && a.dx > 0f) scaleX = -1f })
         }
     }
 }
