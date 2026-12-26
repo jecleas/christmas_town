@@ -134,14 +134,9 @@ fun Meal(game: GameState, friends: List<Npc>, birthday: Boolean, onDone: () -> U
 @Composable
 private fun Table(people: List<Pair<ElfLook, String>>, orders: List<Dish?>, bites: Int, highlight: Int, onPick: (Int) -> Unit) {
     Box(Modifier.size(406.dp, 230.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            drawRect(hex(0xF6E2C8))
-            for (i in 0 until 10) drawRect(hex(0xEFD2B0), Offset((i * 44f) * u, 0f), Size(22 * u, 120 * u))
-            // red & white checked tablecloth
-            drawRect(Pal.ink, Offset(0f, 132 * u), Size(size.width, 100 * u))
-            for (r in 0 until 5) for (c in 0 until 21) drawRect(if ((r + c) % 2 == 0) restaurantRed else Color.White, Offset((c * 20f) * u, (135 + r * 20f) * u), Size(20 * u, 20 * u))
-        }
+        Backdrop("bg_restaurant")
+        val cloth = Sprites.named("tablecloth")
+        Canvas(Modifier.fillMaxSize()) { picture(cloth, Offset(-24f * density, 126f * density), Size(size.width + 48f * density, 142f * density)) }
         Row(Modifier.align(Alignment.TopCenter).padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             people.forEachIndexed { i, (look, name) ->
                 Column(Modifier.width(66.dp).squish { onPick(i) }, horizontalAlignment = Alignment.CenterHorizontally) {

@@ -57,7 +57,7 @@ def shelves(f):
         h = hsv.copy(); h[..., 0] = hue; h[..., 1] = np.clip(h[..., 1] * sat, 0, 255)
         rgb = np.asarray(Image.fromarray(h.astype("uint8"), "HSV").convert("RGB")).astype(float)
         out = a.copy(); m = (mint > 0.05)[..., None]; out[..., :3] = np.where(m, rgb, a[..., :3])
-        Image.fromarray(out, "RGBA").save(os.path.join(OUT, f"shelf_{name}.webp"), quality=86, method=6)
+        Image.fromarray(out, "RGBA").save(os.path.join(OUT, f"shelf_{name}.webp"), quality=86, method=3)
 
 def main(src, only):
     os.makedirs(OUT, exist_ok=True); G = grids(); n = 0
@@ -82,11 +82,15 @@ def main(src, only):
             s = min(W / c.width, H / c.height) * 0.98
             c = c.resize((max(1, round(c.width * s)), max(1, round(c.height * s))), Image.LANCZOS)
             o = Image.new("RGBA", (W, H)); o.paste(c, ((W - c.width) // 2, H - c.height if name in FLOOR else (H - c.height) // 2))
-            o.save(os.path.join(OUT, name + ".webp"), quality=88, method=6); n += 1
-    for bg in ("bg_home", "bg_kitchen", "bg_market", "bg_park", "bg_night"):
+            o.save(os.path.join(OUT, name + ".webp"), quality=88, method=3); n += 1
+    for bg in ("bg_home", "bg_kitchen", "bg_market", "bg_park", "bg_night", "bg_bank", "bg_cinema", "bg_restaurant", "bg_dance", "bg_rink", "bg_hill"):
         f = os.path.join(src, bg, "s.img")
         if os.path.exists(f) and (not only or bg in only):
-            i = Image.open(f).convert("RGB"); i.thumbnail((760, 1360)); i.save(os.path.join(OUT, bg + ".webp"), quality=80, method=6); n += 1
+            i = Image.open(f).convert("RGB"); i.thumbnail((760, 1360)); i.save(os.path.join(OUT, bg + ".webp"), quality=80, method=3); n += 1
+    f = os.path.join(src, "house_roof", "s.img")
+    if os.path.exists(f) and (not only or "house_roof" in only):
+        im = key(Image.open(f), "G", brown=True); im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox())
+        im.thumbnail((900, 900)); im.save(os.path.join(OUT, "house_roof.webp"), quality=86, method=3); n += 1
     f = os.path.join(src, "shelf", "s.img")
     if os.path.exists(f) and (not only or "shelf" in only): shelves(f); n += 4
     print(n, "pictures")

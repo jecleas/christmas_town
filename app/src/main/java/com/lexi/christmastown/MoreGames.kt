@@ -42,6 +42,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -825,6 +827,7 @@ fun DeliveryScreen(game: GameState) {
                 },
         ) {
             val rd = remember(team) { team.associateWith { Sprites.reindeer(it, game.decosOn(it)) } }
+            val cottages = listOf(Sprites.named("roof_nice"), Sprites.named("roof_naughty")); val puff = Sprites.named("cloud"); val gift = Sprites.named("gift"); val coal = Sprites.named("coal")
             val sleigh = Sprites.named("sleigh"); val santa = Sprites.named("santa")
             val shake = if (elapsed < bonkUntil) sin(elapsed * 60f) * 4f else 0f
             Canvas(Modifier.fillMaxSize()) {
@@ -835,23 +838,21 @@ fun DeliveryScreen(game: GameState) {
                 val first = floor((world - 300f) / HOUSE_GAP).toInt() - 1
                 for (i in first..first + 4) {
                     val x = 300f + i * HOUSE_GAP - world
-                    drawHouse(Offset(x * u, roofY * u), nice(i), i in visited.value, i)
+                    // the cottage's chimney is 103 units in from x
+                    val img = cottages[if (nice(i)) 0 else 1]
+                    picture(img, Offset((x - 22) * u, roofY * u), Size(172 * u, 164 * u))
+                    if (i in visited.value) sprite(if (nice(i)) gift else coal, Offset((x + 89) * u, (roofY - 22) * u), 28 * u)
                 }
-                drawRect(Color.White, Offset(0f, (roofY + 160) * u), Size(size.width, size.height))
+                drawRect(Color.White, Offset(0f, (roofY + 150) * u), Size(size.width, size.height))
                 // clouds
                 for (c in clouds) {
                     val cx = (c.x - world) * u; val cy = c.y * u
-                    val col = if (c.bonked) hex(0xC9CED8) else Color.White
-                    drawCircle(col.copy(alpha = 0.9f), 26 * u, Offset(cx + c.w * 0.25f * u, cy + 26 * u))
-                    drawCircle(col.copy(alpha = 0.9f), 34 * u, Offset(cx + c.w * 0.5f * u, cy + 16 * u))
-                    drawCircle(col.copy(alpha = 0.9f), 24 * u, Offset(cx + c.w * 0.78f * u, cy + 28 * u))
-                    drawRoundRect(col.copy(alpha = 0.9f), Offset(cx, cy + 26 * u), Size(c.w * u, 26 * u), CornerRadius(13 * u))
+                    picture(puff, Offset(cx - 6 * u, cy - 20 * u), Size((c.w + 12) * u, 82 * u), if (c.bonked) ColorFilter.tint(hex(0xC9CED8), BlendMode.Modulate) else null)
                 }
                 // presents in the air
                 for (f in falling) {
                     val p = Offset((f.x - world) * u, f.y * u)
-                    drawRect(Pal.ink, p - Offset(11 * u, 11 * u), Size(22 * u, 22 * u)); drawRect(Pal.red, p - Offset(9 * u, 9 * u), Size(18 * u, 18 * u))
-                    drawRect(hex(0xFFCC4D), p - Offset(2 * u, 9 * u), Size(4 * u, 18 * u))
+                    sprite(gift, p - Offset(14 * u, 14 * u), 28 * u)
                 }
                 // sleigh, Santa and the reindeer team (flipped to face right)
                 val sy = (sleighY + shake) * u
@@ -885,28 +886,5 @@ fun DeliveryScreen(game: GameState) {
                 Btn("🏠 Fly home", Pal.blue, 18, Modifier.width(180.dp)) { game.endDelivery(false) }
             }
         }
-    }
-}
-
-/** A rooftop with a chimney at (topLeft.x + 103, topLeft.y + 4). 140 x 160 units. */
-private fun DrawScope.drawHouse(at: Offset, nice: Boolean, done: Boolean, seed: Int) {
-    val u = density
-    val wall = listOf(hex(0xE8C7A0), hex(0xC9E0F2), hex(0xF2C9D6), hex(0xD8EBC6))[((seed % 4) + 4) % 4]
-    fun r(c: Color, x: Float, y: Float, w: Float, h: Float) = drawRect(c, at + Offset(x * u, y * u), Size(w * u, h * u))
-    r(Pal.ink, 89f, 5f, 28f, 40f); r(hex(0x6B4A3A), 92f, 8f, 22f, 34f)
-    r(Color.White, 88f, 4f, 30f, 7f)
-    if (!done) { r(Pal.ink, 95f, 10f, 16f, 4f) }   // the dark chimney hole
-    drawPath(Path().apply { moveTo(at.x, at.y + 60 * u); lineTo(at.x + 70 * u, at.y + 14 * u); lineTo(at.x + 140 * u, at.y + 60 * u); close() }, if (nice) hex(0xA02338) else hex(0x4A4458))
-    r(Color.White, 8f, 54f, 124f, 7f)
-    r(Pal.ink, 12f, 60f, 116f, 100f)
-    r(wall, 15f, 63f, 110f, 97f)
-    val lit = if (done && nice) hex(0xFFE27A) else if (nice) hex(0xFFCC4D) else hex(0x3A3550)
-    r(Pal.ink, 26f, 80f, 30f, 30f); r(lit, 29f, 83f, 24f, 24f)
-    r(Pal.ink, 84f, 80f, 30f, 30f); r(lit, 87f, 83f, 24f, 24f)
-    r(hex(0x6B4A3A), 57f, 118f, 26f, 42f)
-    if (done) {
-        val c = at + Offset(103 * u, -14 * u)
-        if (nice) { drawRect(Pal.red, c - Offset(9 * u, 9 * u), Size(18 * u, 18 * u)); drawRect(hex(0xFFCC4D), c - Offset(2 * u, 9 * u), Size(4 * u, 18 * u)) }
-        else drawCircle(Pal.ink, 9 * u, c)
     }
 }

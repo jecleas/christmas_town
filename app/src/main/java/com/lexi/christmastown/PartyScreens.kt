@@ -686,16 +686,8 @@ private fun Cinema3D(game: GameState, movie: Movie, group: List<Moviegoer>, snac
 
     Box(Modifier.size(ROOM_W.dp, ROOM_H.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
         // walls, floor and curtains
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            drawRect(Brush.verticalGradient(listOf(hex(0x1A1024), hex(0x2E1838))))
-            drawRect(hex(0x3A2030), Offset(0f, 236 * u), Size(size.width, size.height))
-            for (side in listOf(0f, 1f)) for (i in 0 until 4) {
-                val x = if (side == 0f) (6 + i * 11) * u else (ROOM_W - 50 + i * 11) * u
-                drawRect(if (i % 2 == 0) hex(0x8E1B2C) else hex(0xB3263A), Offset(x, 6 * u), Size(11 * u, 228 * u))
-            }
-            drawRect(hex(0x8E1B2C), Offset(0f, 0f), Size(size.width, 10 * u))
-        }
+        androidx.compose.foundation.Image(Sprites.named("bg_cinema"), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        val chair = Sprites.named("seat")
         // the big screen
         Box(Modifier.offset(((ROOM_W - 292f) / 2).dp, 12.dp).size(292.dp, (SCREEN_H * screenScale).dp).clip(RoundedCornerShape(4.dp)).background(Color.Black)) {
             Box(Modifier.align(Alignment.Center).requiredSize(SCREEN_W.dp, SCREEN_H.dp).graphicsLayer { scaleX = screenScale; scaleY = screenScale }, content = screen)
@@ -707,10 +699,8 @@ private fun Cinema3D(game: GameState, movie: Movie, group: List<Moviegoer>, snac
             for (row in 0..2) items.add(rowY[row] to {
                 val sc = rowScale[row]
                 for (seat in 0 until rowSeats[row]) {
-                    val w = seatW(row); val h = 62f * sc; val x = seatX(row, seat) - w / 2
-                    drawRoundRect(Pal.ink, Offset(x * u, rowY[row] * u), Size(w * u, h * u), androidx.compose.ui.geometry.CornerRadius(8 * sc * u))
-                    drawRoundRect(hex(0xB0283C), Offset((x + 2) * u, (rowY[row] + 2) * u), Size((w - 4) * u, (h - 4) * u), androidx.compose.ui.geometry.CornerRadius(7 * sc * u))
-                    drawRect(hex(0xD2455A), Offset((x + 5) * u, (rowY[row] + 5) * u), Size((w - 10) * u, 4 * sc * u))
+                    val w = seatW(row) * 1.08f; val x = seatX(row, seat) - w / 2
+                    picture(chair, Offset(x * u, (rowY[row] - 3 * sc) * u), Size(w * u, w * chair.height / chair.width * u))
                 }
             })
             for ((i, v) in audience.withIndex()) {
@@ -816,24 +806,17 @@ private fun DanceFloor(game: GameState, brought: List<Npc>) {
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(406.dp, 440.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
+            Backdrop("bg_dance")
+            val ball = Sprites.named("discoball")
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
-                drawRect(Brush.verticalGradient(listOf(hex(0x1A1024), hex(0x3A1F5C))))
-                // light-up dance floor
-                val top = 200f; val rows = 5; val cols = 8; val tw = 406f / cols; val th = 48f
-                for (r in 0 until rows) for (c in 0 until cols) {
-                    val col = balloonColors[(r * 3 + c + (t * 2.5f).toInt()) % balloonColors.size]
-                    drawRect(Pal.ink, Offset(c * tw * u, (top + r * th) * u), Size(tw * u, th * u))
-                    drawRect(col.copy(alpha = 0.55f + 0.3f * sin(t * 5f + r + c)), Offset((c * tw + 2) * u, (top + r * th + 2) * u), Size((tw - 4) * u, (th - 4) * u))
+                // coloured spotlights wander over the painted floor
+                for (k in 0 until 6) {
+                    val c = Offset((203f + kotlin.math.cos(t * 0.9f + k * 1.05f) * 160f) * u, (330f + sin(t * 1.3f + k * 2.1f) * 80f) * u)
+                    val col = balloonColors[(k + (t * 0.8f).toInt()) % balloonColors.size]
+                    drawOval(Brush.radialGradient(listOf(col.copy(alpha = 0.5f), Color.Transparent), c, 70 * u), c - Offset(70 * u, 70 * u), Size(140 * u, 140 * u))
                 }
-                // spinning disco ball and its sparkles
-                val ball = Offset(203f * u, 44f * u)
-                drawLine(Color.White.copy(alpha = 0.5f), Offset(ball.x, 0f), ball, 2 * u)
-                drawCircle(Pal.ink, 28 * u, ball); drawCircle(hex(0xB8BFCC), 26 * u, ball)
-                for (k in 0 until 16) {
-                    val a = k * 0.7f + t * 2f
-                    drawRect(if (k % 3 == 0) Color.White else hex(0x8D96A8), ball + Offset(kotlin.math.cos(a) * 16 * u, (k % 4 - 1.5f) * 9 * u), Size(5 * u, 5 * u))
-                }
+                sprite(ball, Offset((203f - 38f + sin(t * 1.2f) * 3f) * u, -8 * u), 104 * u)
                 for (k in 0 until 14) {
                     val a = k * 0.45f + t * 0.8f
                     val p = Offset((203f + kotlin.math.cos(a) * (60f + k * 12f)) * u, (130f + sin(a * 1.3f) * 60f + k * 14f) * u)
@@ -847,7 +830,7 @@ private fun DanceFloor(game: GameState, brought: List<Npc>) {
             }
             val (x, feet, h) = youSpot
             DancerView(game.s.look, "You", x, feet, h, moves[-1], t, 7, isNew = false, said = null) {}
-            Txt("💃 DANCE FLOOR 🕺", 16, Color.White, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
+            Txt("💃 DANCE FLOOR 🕺", 16, Color.White, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp).background(Pal.ink.copy(alpha = 0.55f), RoundedCornerShape(9.dp)).padding(horizontal = 9.dp, vertical = 2.dp))
         }
         Txt(if (count < DANCE_PARTY_MOVES) "Tap a move, everyone copies you! Dance party: $count/$DANCE_PARTY_MOVES" else "🎉 DANCE PARTY! Keep dancing! 🎉", 15, Color.White, align = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

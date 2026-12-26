@@ -148,6 +148,7 @@ fun SledGame(game: GameState, setPlaying: (Boolean) -> Unit) {
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(406.dp, 360.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
+            val flag = Sprites.named("flag")
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
                 drawRect(Brush.verticalGradient(listOf(hex(0x2C4F8C), hex(0x9BC8EE))))
@@ -155,8 +156,7 @@ fun SledGame(game: GameState, setPlaying: (Boolean) -> Unit) {
                 val hill = Path().apply { moveTo(0f, 60 * u); lineTo(size.width, 250 * u); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
                 drawPath(hill, Color.White)
                 for (lane in 0..1) drawLine(hex(0xC6DDF0), Offset(0f, (95 + lane * 70) * u), Offset(size.width, (285 + lane * 70) * u), 4 * u)
-                drawRect(Pal.red, Offset(380 * u, 230 * u), Size(6 * u, 140 * u))   // finish flag
-                drawRect(Pal.red, Offset(386 * u, 230 * u), Size(18 * u, 12 * u))
+                sprite(flag, Offset(352 * u, 190 * u), 84 * u)
             }
             for ((lane, p) in listOf(you, them).withIndex()) {
                 val x = 10f + p * 330f

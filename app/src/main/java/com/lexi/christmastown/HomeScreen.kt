@@ -410,7 +410,7 @@ private fun MainPet(pet: Pet) {
 // MARK: - Decorate (your house: two storeys, more with upgrades)
 
 private const val HOUSE_W = 800f
-private const val ROOF_H = 90f
+private const val ROOF_H = 190f
 private const val ROOM_H = 230f
 private const val ROOM_X = 16f
 private const val ROOM_W = HOUSE_W - 32f
@@ -488,30 +488,22 @@ private fun House(game: GameState, selected: Long?, onSelect: (Long?) -> Unit, o
     val floors = game.s.floors
     val hh = houseH(floors)
     Box(Modifier.size(HOUSE_W.dp, hh.dp)) {
+        val home = Sprites.named("bg_home"); val window = Sprites.named("window"); val roof = Sprites.named("house_roof")
         Canvas(Modifier.fillMaxSize()) {
             val u = density
             fun r(c: Color, x: Float, y: Float, w: Float, h: Float) = drawRect(c, Offset(x * u, y * u), Size(w * u, h * u))
-            drawPath(Path().apply { moveTo(0f, ROOF_H * u); lineTo(HOUSE_W / 2 * u, 0f); lineTo(HOUSE_W * u, ROOF_H * u); close() }, hex(0xA02338))
-            drawPath(Path().apply { moveTo(40 * u, (ROOF_H - 18) * u); lineTo(HOUSE_W / 2 * u, 6 * u); lineTo((HOUSE_W - 40) * u, (ROOF_H - 18) * u); lineTo((HOUSE_W - 40) * u, (ROOF_H - 8) * u); lineTo(HOUSE_W / 2 * u, 20 * u); lineTo(40 * u, (ROOF_H - 8) * u); close() }, hex(0xF4F8FF))
-            r(hex(0x6B4A3A), HOUSE_W - 190, 10f, 40f, 60f)
-            r(hex(0xF4F8FF), HOUSE_W - 196, 6f, 52f, 10f)
             r(Pal.ink, 0f, ROOF_H, HOUSE_W, ROOM_H * floors + 16)
             for (f in 0 until floors) {
                 val top = roomTop(f, floors)
                 val room = rooms[f]
-                r(hex(room.wall), ROOM_X, top + 8, ROOM_W, ROOM_H - 8)
-                var x = ROOM_X
-                while (x < ROOM_X + ROOM_W) { r(hex(room.stripe), x, top + 8, 10f, ROOM_H - 22); x += 40f }
+                // a strip of the painted living room (wallpaper, skirting board and a bit of floor) in this room's colour
+                drawImage(home, IntOffset(0, (home.height * 0.57f).toInt()), IntSize(home.width, (home.height * 0.16f).toInt()), IntOffset((ROOM_X * u).toInt(), ((top + 8) * u).toInt()), IntSize((ROOM_W * u).toInt(), ((ROOM_H - 8) * u).toInt()),
+                    colorFilter = if (f == 0) null else ColorFilter.tint(lerp(Color.White, hex(room.wall), 0.6f), BlendMode.Modulate))
                 val wx = if (f % 2 == 1) ROOM_X + ROOM_W * 0.42f else ROOM_X + ROOM_W * 0.58f
-                r(Pal.ink, wx - 4, top + 40, 88f, 78f)
-                r(hex(0x1D2B53), wx, top + 44, 80f, 70f)
-                for (i in 0 until 8) r(Color.White, wx + (i * 23) % 76, top + 48 + (i * 31) % 62, 4f, 4f)
-                r(hex(0xF4F8FF), wx, top + 106, 80f, 8f)
-                r(Pal.ink, wx + 38, top + 44, 4f, 70f)
-                r(hex(0x9A5B34), ROOM_X, top + ROOM_H - 14, ROOM_W, 14f)
-                r(hex(0x7A4428), ROOM_X, top + ROOM_H - 14, ROOM_W, 3f)
+                sprite(window, Offset((wx - 12) * u, (top + 30) * u), 104 * u)
             }
             r(hex(0xF4F8FF), -20f, ROOF_H + ROOM_H * floors + 8, HOUSE_W + 40, 12f)
+            picture(roof, Offset(-22 * u, 0f), Size((HOUSE_W + 44) * u, (ROOF_H + 22) * u))
         }
         // Tap the empty part of a room to go inside. Room name + the pets in there.
         for (f in 0 until floors) {

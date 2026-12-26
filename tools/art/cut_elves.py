@@ -17,6 +17,8 @@ SHEETS = {
     "friends_a": (3, "M", (300, 360), ["elf_" + n for n in "jingle twinkle pepper sprout holly frost tinsel silverbell maple".split()]),
     "friends_a_open": (3, "M", (300, 360), ["elf_" + n + "_open" for n in "jingle twinkle pepper sprout holly frost tinsel silverbell maple".split()]),
     "friends_b_open": (3, "M", (300, 360), ["elf_" + n + "_open" for n in "nutmeg buttons gingersnap snowflake bramble poppy pip town1 town2".split()]),
+    "friends_a_back": (3, "M", (300, 360), ["elf_" + n + "_back" for n in "jingle twinkle pepper sprout holly frost tinsel silverbell maple".split()]),
+    "friends_b_back": (3, "M", (300, 360), ["elf_" + n + "_back" for n in "nutmeg buttons gingersnap snowflake bramble poppy pip town1 town2".split()]),
     "friends_b": (3, "M", (300, 360), ["elf_" + n for n in "nutmeg buttons gingersnap snowflake bramble poppy pip town1 town2".split()]),
 }
 

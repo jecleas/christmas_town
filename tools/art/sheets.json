@@ -208,5 +208,19 @@
    "ic_lock",
    "blanket"
   ]
+ ],
+ "P": [
+  "M",
+  [
+   "counter",
+   "seat",
+   "tablecloth",
+   "discoball",
+   "cloud",
+   "flag",
+   "roof_nice",
+   "roof_naughty",
+   "window"
+  ]
  ]
 }

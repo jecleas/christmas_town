@@ -139,8 +139,8 @@ object Sprites {
         return hero(pose, look)
     }
 
-    /** The same elf seen from behind (friends borrow your elf's paintings, in their own colours). */
-    fun elfBack(look: ElfLook): ImageBitmap = hero("back", look)
+    /** The same elf seen from behind. */
+    fun elfBack(look: ElfLook): ImageBitmap = friendArt(look)?.let { named("${it}_back") } ?: hero("back", look)
 
     // MARK: Reindeer (with their decorations)
 
@@ -198,6 +198,10 @@ fun ReindeerPx(name: String, decos: Set<Deco>, height: Dp, modifier: Modifier = 
 }
 
 /** Draws a sprite inside a Canvas (for the fast mini-games), [h] tall in pixels, top-left at [at]. */
+/** Draws a picture stretched into a box. */
+fun DrawScope.picture(img: ImageBitmap, at: Offset, size: Size, tint: ColorFilter? = null) =
+    drawImage(img, dstOffset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), colorFilter = tint, filterQuality = FilterQuality.Medium)
+
 fun androidx.compose.ui.graphics.drawscope.DrawScope.sprite(img: ImageBitmap, at: Offset, h: Float, alpha: Float = 1f) {
     val w = h * img.width / img.height
     drawImage(img, srcOffset = IntOffset.Zero, srcSize = IntSize(img.width, img.height), dstOffset = IntOffset(at.x.roundToInt(), at.y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium)

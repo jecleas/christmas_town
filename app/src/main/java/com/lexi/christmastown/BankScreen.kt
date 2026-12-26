@@ -1,6 +1,7 @@
 package com.lexi.christmastown
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -135,32 +136,14 @@ private fun BankCounter(game: GameState, says: String, coinsAt: Int, toYou: Bool
     }
     val coin = remember { Sprites.named("coin") }
     Box(Modifier.size(406.dp, 290.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            // green wall with gold trim, a big round vault door
-            drawRect(hex(0x2F6B4F))
-            for (i in 0 until 9) drawRect(hex(0x2A6047), Offset((i * 48f) * u, 0f), Size(24 * u, 200 * u))
-            drawRect(bankGold, Offset(0f, 196 * u), Size(size.width, 6 * u))
-            drawCircle(Pal.ink, 46 * u, Offset(345 * u, 80 * u)); drawCircle(hex(0xB8BFCC), 43 * u, Offset(345 * u, 80 * u))
-            drawCircle(hex(0x8D96A8), 30 * u, Offset(345 * u, 80 * u)); drawCircle(hex(0xB8BFCC), 8 * u, Offset(345 * u, 80 * u))
-            for (k in 0 until 4) { val a = k * Math.PI.toFloat() / 2; drawLine(Pal.ink, Offset(345 * u, 80 * u), Offset((345 + kotlin.math.cos(a) * 26) * u, (80 + sin(a) * 26) * u), 3 * u) }
-            // floor
-            drawRect(hex(0xC9A97A), Offset(0f, 202 * u), Size(size.width, size.height))
-            for (i in 0 until 10) drawRect(hex(0xB8966A), Offset((i * 44f) * u, 202 * u), Size(2 * u, size.height))
-        }
+        Backdrop("bg_bank")
         // the sign
-        Txt("🏦 CHRISTMAS TOWN BANK", 14, Pal.ink, modifier = Modifier.offset(12.dp, 10.dp).panel(hex(0xFFF1B8), bankGold, 6.dp).padding(horizontal = 8.dp, vertical = 2.dp))
+        Txt("🏦 CHRISTMAS TOWN BANK", 14, Pal.ink, modifier = Modifier.align(Alignment.TopEnd).offset((-10).dp, 40.dp).panel(hex(0xFFF1B8), bankGold, 6.dp).padding(horizontal = 8.dp, vertical = 2.dp))
         // Mr. Silverbell behind the counter
         Box(Modifier.offset(30.dp, 50.dp)) { Bob(2f, 1200) { ElfPx(bankerLook, 150.dp) } }
-        Txt(BANKER, 12, Color.White, modifier = Modifier.offset(40.dp, 38.dp))
+        Txt(BANKER, 12, Color.White, modifier = Modifier.offset(70.dp, 34.dp).background(Pal.ink.copy(alpha = 0.6f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp))
         // the counter
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            drawRoundRect(Pal.ink, Offset(6 * u, 168 * u), Size(250 * u, 64 * u), CornerRadius(6 * u))
-            drawRoundRect(hex(0x9A5B34), Offset(9 * u, 171 * u), Size(244 * u, 58 * u), CornerRadius(5 * u))
-            drawRect(hex(0xC98B5E), Offset(9 * u, 171 * u), Size(244 * u, 10 * u))
-            for (i in 0 until 4) drawRect(hex(0x7E4A2A), Offset((30 + i * 58) * u, 190 * u), Size(40 * u, 30 * u))
-        }
+        androidx.compose.foundation.Image(Sprites.named("counter"), null, Modifier.offset((-6).dp, 142.dp).size(262.dp, 112.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         // what Mr. Silverbell says
         Txt(says, 14, align = TextAlign.Center, modifier = Modifier.offset(204.dp, 118.dp).width(192.dp).panel(Color.White).padding(8.dp))
         // you, standing at the counter (we see your back)
