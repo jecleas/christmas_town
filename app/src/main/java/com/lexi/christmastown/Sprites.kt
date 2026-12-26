@@ -1,5 +1,6 @@
 package com.lexi.christmastown
 
+import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.sin
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.StrokeCap
@@ -174,14 +175,27 @@ object Sprites {
 /** Where the nose is on the reindeer picture (parts of its width and height). */
 val REINDEER_NOSE = Offset(0.281f, 0.455f)
 
+// Outlines for dressing up: the head on the 320×240 reindeer picture, and the visible side of each piece (parts of its width and height).
+private val REINDEER_HEAD = listOf(60f to 0f, 60f to 100f, 78f to 113f, 86f to 126f, 97f to 132f, 110f to 135.5f, 122f to 136f, 131f to 134.5f, 139f to 132f, 148f to 126f, 155f to 122f, 158f to 121.5f, 165f to 113f, 173f to 95f, 215f to 60f, 215f to 0f)
+private val BLANKET_SIDE = listOf(0.25f to 0f, 1f to 0f, 1f to 1f, 0.48f to 1f, 0.41f to 0.9f, 0.36f to 0.8f, 0.33f to 0.7f, 0.31f to 0.6f, 0.3f to 0.5f, 0.295f to 0.4f, 0.285f to 0.3f, 0.27f to 0.2f, 0.265f to 0.1f)
+private val SCARF_FRONT = listOf(0f to 0.16f, 0.07f to 0.14f, 0.16f to 0.18f, 0.22f to 0.235f, 0.32f to 0.262f, 0.46f to 0.27f, 0.55f to 0.26f, 0.7f to 0.235f, 0.8f to 0.225f, 0.86f to 0.17f, 0.93f to 0.08f, 1f to 0.1f, 1f to 1f, 0f to 1f)
+private val COLLAR_FRONT = listOf(0f to 0.2f, 0.09f to 0.2f, 0.14f to 0.27f, 0.22f to 0.38f, 0.35f to 0.47f, 0.5f to 0.5f, 0.65f to 0.47f, 0.78f to 0.38f, 0.86f to 0.27f, 0.91f to 0.2f, 1f to 0.2f, 1f to 1f, 0f to 1f)
+
 /** Decorations put on the reindeer picture, and Rudolph's red nose. */
 private fun DrawScope.reindeerExtras(decos: Set<Deco>, rudolph: Boolean) {
     val w = size.width; val h = size.height; val k = w / 320f
     fun p(x: Float, y: Float) = Offset(x * w, y * h)
-    fun put(name: String, x: Float, y: Float, pw: Float, ph: Float) = picture(Sprites.named(name), Offset(x * k, y * k), Size(pw * k, ph * k))
-    if (Deco.Blanket in decos) put("rd_blanket", 152f, 124f, 80f, 58f)
-    if (Deco.Scarf in decos) put("rd_scarf", 108f, 122f, 62f, 66f)
-    if (Deco.Bells in decos) put("rd_collar", 106f, if (Deco.Scarf in decos) 134f else 124f, 60f, 36f)
+    fun outline(q: List<Pair<Float, Float>>, sx: Float, sy: Float, at: Offset = Offset.Zero) = Path().apply { q.forEachIndexed { i, (a, b) -> if (i == 0) moveTo(at.x + a * sx, at.y + b * sy) else lineTo(at.x + a * sx, at.y + b * sy) }; close() }
+    // each piece is trimmed to the side you'd see when it's worn, so its inside never shows
+    fun wear(name: String, x: Float, y: Float, pw: Float, ph: Float, turn: Float, side: List<Pair<Float, Float>>) =
+        rotate(turn, Offset((x + pw / 2) * k, (y + ph / 2) * k)) {
+            clipPath(outline(side, pw * k, ph * k, Offset(x * k, y * k))) { picture(Sprites.named(name), Offset(x * k, y * k), Size(pw * k, ph * k)) }
+        }
+    if (Deco.Blanket in decos) wear("rd_blanket", 150f, 127f, 70f, 53f, 0f, BLANKET_SIDE)
+    if (Deco.Bells in decos) { if (Deco.Scarf in decos) wear("rd_collar", 111f, 136f, 54f, 33f, -10f, COLLAR_FRONT) else wear("rd_collar", 111f, 117f, 50f, 31f, -10f, COLLAR_FRONT) }
+    if (Deco.Scarf in decos) wear("rd_scarf", 109f, 115f, 54f, 58f, -10f, SCARF_FRONT)
+    // the head goes back on top, so scarf and bells tuck in under the chin
+    if (Deco.Scarf in decos || Deco.Bells in decos) clipPath(outline(REINDEER_HEAD, k, k)) { picture(Sprites.named("reindeer"), Offset.Zero, size) }
     if (Deco.Lights in decos) for ((i, q) in listOf(0.285f to 0.05f, 0.30f to 0.14f, 0.355f to 0.18f, 0.565f to 0.05f, 0.545f to 0.14f, 0.465f to 0.18f).withIndex()) {
         val c = listOf(Color(0xFFFF7A8C), Color(0xFFFFD25E), Color(0xFF8AD4FF), Color(0xFF86E0A0))[i % 4]
         drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.6f), Color.Transparent), p(q.first, q.second), 16f * k), 16f * k, p(q.first, q.second))
