@@ -180,9 +180,9 @@ fun reindeerCount(level: Int) = listOf(2, 3, 4, 5, 6, 7, 8, 9)[(level - 1).coerc
 
 /** Things you can put on a reindeer in its care screen. They show everywhere the reindeer does. */
 @Serializable enum class Deco(val title: String, val emoji: String, val price: Int, val sprite: String) {
-    Bells("Jingle Bells", "🔔", 150, "rd_bells"),
+    Bells("Jingle Bells", "🔔", 150, "rd_collar"),
     Scarf("Cozy Scarf", "🧣", 200, "rd_scarf"),
-    Lights("Antler Lights", "💡", 250, "rd_lights"),
+    Lights("Antler Lights", "💡", 250, "rd_light"),
     Blanket("Saddle Blanket", "🟥", 300, "rd_blanket"),
 }
 
@@ -690,7 +690,7 @@ val movies = listOf(
             Scene("The elves searched the workshop...", 0xFFD9D2L, WOOD, listOf(Actor("@me", 0.25f, 100, dx = 0.2f), Actor("teddy", 0.75f, 50), Actor("train", 0.9f, 35)), snow = false),
             Scene("...the stable, and the snowy park...", DAY_SKY, SNOW, listOf(Actor("@Holly", 0.2f, 100, dx = 0.2f), Actor("snowman", 0.75f, 110))),
             Scene("Jingle jingle! Something rang inside a snow globe!", DAY_SKY, WOOD, listOf(Actor("snowglobe", 0.5f, 90), Actor("@me", 0.2f, 100)), snow = false),
-            Scene("A cheeky penguin had borrowed them to make music! 🐧", DAY_SKY, SNOW, listOf(Actor("pet_penguin", 0.5f, 60, dy = 15f), Actor("rd_bells", 0.7f, 40))),
+            Scene("A cheeky penguin had borrowed them to make music! 🐧", DAY_SKY, SNOW, listOf(Actor("pet_penguin", 0.5f, 60, dy = 15f), Actor("rd_collar", 0.7f, 40))),
             Scene("Bells back on! Off flew Santa, ho ho ho! THE END 🔔", NIGHT_SKY, SNOW, listOf(Actor("santa_sleigh", 0.0f, 63, up = 100f, dx = 0.6f, dy = 20f), Actor("reindeer", 0.22f, 55, up = 105f, dx = 0.6f, dy = 20f))),
         ),
     ),

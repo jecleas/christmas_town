@@ -212,7 +212,7 @@ private fun ReindeerCare(game: GameState, name: String, onBack: () -> Unit) {
                                 Modifier.weight(1f).squish { game.toggleDeco(name, d) }.panel(if (on) hex(0xFFF1B8) else Color.White, if (on) Pal.red else Pal.ink).padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Txt(d.emoji, 22)
+                                Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) { Px(d.sprite, if (d == Deco.Bells) 28.dp else 34.dp) }
                                 Txt(d.title, 11, align = TextAlign.Center, maxLines = 2)
                                 Txt(if (d !in s.decos) money(d.price) else if (on) "On ✨" else "Put on", 11, if (d !in s.decos) Pal.red else Pal.darkGreen)
                             }

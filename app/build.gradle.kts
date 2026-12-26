@@ -13,8 +13,8 @@ android {
         applicationId = "com.lexi.christmastown"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.26-scarf"
+        versionCode = 27
+        versionName = "0.27-icons"
     }
     buildTypes {
         release {
