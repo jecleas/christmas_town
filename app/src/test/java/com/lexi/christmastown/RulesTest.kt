@@ -90,9 +90,10 @@ class RulesTest {
         assertEquals(2, again.pantry[Snack.Ramen]); assertEquals(Candied.Snowman, again.skewers[0][1]); assertEquals(4321, again.money)
     }
 
-    @Test fun santasJobsAreCardsAndEverythingElseIsOnTheMainScreen() {
-        for (p in listOf(Place.Greenhouse, Place.Bakery, Place.Stable, Place.Workshop, Place.SantaList, Place.Sleigh)) assertEquals(Side.Work, p.side)
-        for (p in listOf(Place.Work, Place.Market, Place.Tanghulu, Place.Picnic, Place.Restaurant, Place.Town, Place.Party, Place.Bank)) assertTrue(p.side == Side.Left || p.side == Side.Right)
+    @Test fun santasJobsComeFirstOnTheLeftAndEverythingElseIsOnTheMainScreen() {
+        assertEquals(listOf(Place.Greenhouse, Place.Bakery, Place.Stable, Place.Workshop, Place.SantaList, Place.Sleigh), Place.entries.filter { it.side == Side.Left }.take(6))
+        assertEquals(12, Place.entries.count { it.side == Side.Left })   // two full pages
+        for (p in listOf(Place.Market, Place.Tanghulu, Place.Picnic, Place.Restaurant, Place.Town, Place.Party, Place.Bank)) assertTrue(p.side == Side.Left || p.side == Side.Right)
     }
 
     @Test fun christmasEveAfterTenWorkdays() = assertEquals(10, CHRISTMAS_EVE_WORKDAYS)
