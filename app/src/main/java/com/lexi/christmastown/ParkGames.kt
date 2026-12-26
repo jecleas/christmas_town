@@ -77,19 +77,12 @@ fun SkateGame(game: GameState, setPlaying: (Boolean) -> Unit) {
             Tag("Try ${minOf(round + 1, SKATE_ROUNDS)}/$SKATE_ROUNDS", Pal.purple, 16)
         }
         Box(Modifier.size(406.dp, 330.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
-            Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                drawRect(Brush.verticalGradient(listOf(hex(0x9BC8EE), hex(0xEAF6FF))))
-                for (i in 0 until 7) drawCircle(Color.White, (40 + i * 6) * u, Offset((i * 70f) * u, 110 * u))
-                drawOval(Pal.ink, Offset(20 * u, 120 * u), Size(366 * u, 190 * u))
-                drawOval(hex(0xCDEBFA), Offset(24 * u, 124 * u), Size(358 * u, 182 * u))
-                for (i in 0 until 6) drawLine(Color.White.copy(alpha = 0.7f), Offset((80 + i * 45) * u, (170 + (i % 3) * 30) * u), Offset((120 + i * 45) * u, (160 + (i % 3) * 30) * u), 3 * u)
-            }
+            Backdrop("bg_rink")
             // you and Snowflake skate round the pond
             for ((k, look) in listOf(game.s.look, coach.look).withIndex()) {
                 val a = t * 1.1f + k * Math.PI.toFloat()
-                val x = 203f + cos(a) * 120f
-                val y = 215f + sin(a) * 45f
+                val x = 203f + cos(a) * 125f
+                val y = 232f + sin(a) * 40f
                 val spin = k == 0 && t - twirlAt < 0.6f
                 val wobble = k == 0 && t - wobbleAt < 0.6f
                 ElfPx(look, 90.dp, Modifier.offset((x - 37).dp, (y - 80).dp).graphicsLayer {
@@ -120,6 +113,13 @@ fun SkateGame(game: GameState, setPlaying: (Boolean) -> Unit) {
 // MARK: - Sled race against Pip: tap PUSH as fast as you can!
 // ======================================================================
 
+/** How far down the painted sled track is (dp), going across the picture from 0 to 1. */
+private fun hillY(x: Float): Float {
+    val track = listOf(0f to 109f, 0.34f to 147f, 0.67f to 237f, 1f to 310f)
+    val (a, b) = track.zipWithNext().first { (_, b) -> x <= b.first || b.first == 1f }
+    return a.second + (b.second - a.second) * ((x - a.first) / (b.first - a.first))
+}
+
 @Composable
 fun SledGame(game: GameState, setPlaying: (Boolean) -> Unit) {
     val pip = npcNamed("Pip")
@@ -149,19 +149,12 @@ fun SledGame(game: GameState, setPlaying: (Boolean) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(406.dp, 360.dp).clip(RoundedCornerShape(12.dp)).border(3.dp, Pal.ink, RoundedCornerShape(12.dp))) {
             val flag = Sprites.named("flag")
-            Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                drawRect(Brush.verticalGradient(listOf(hex(0x2C4F8C), hex(0x9BC8EE))))
-                // the big snowy hill, top left to bottom right, with two lanes
-                val hill = Path().apply { moveTo(0f, 60 * u); lineTo(size.width, 250 * u); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
-                drawPath(hill, Color.White)
-                for (lane in 0..1) drawLine(hex(0xC6DDF0), Offset(0f, (95 + lane * 70) * u), Offset(size.width, (285 + lane * 70) * u), 4 * u)
-                sprite(flag, Offset(352 * u, 190 * u), 84 * u)
-            }
+            Backdrop("bg_hill")
+            Canvas(Modifier.fillMaxSize()) { sprite(flag, Offset(350 * density, 186 * density), 90 * density) }
             for ((lane, p) in listOf(you, them).withIndex()) {
                 val x = 10f + p * 330f
-                val y = 60f + lane * 70f + p * 190f
-                Box(Modifier.offset(x.dp, y.dp)) {
+                val y = hillY((x + 26f) / 406f) + (if (lane == 0) -12f else 40f) - 70f
+                Box(Modifier.offset(x.dp, y.dp).graphicsLayer { rotationZ = 22f }) {
                     Px("sled", 26.dp, Modifier.offset(0.dp, 46.dp))
                     ElfPx(if (lane == 0) game.s.look else pip.look, 60.dp, Modifier.offset(6.dp, 0.dp))
                 }

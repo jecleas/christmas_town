@@ -173,18 +173,7 @@ private fun PetCare(game: GameState) {
                 }
                 .pointerInput(pet.id) { detectTapGestures { bubble = pet.kind.jokes.random(); Audio.play(Sfx.Pop); jump++ } },
         ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                drawRect(hex(0xFBE7C6))
-                var x = 0f
-                while (x < size.width) { drawRect(hex(0xF4D9AE), Offset(x, 0f), Size(14 * u, size.height * 0.7f)); x += 40 * u }
-                drawRect(hex(0xC98B5E), Offset(0f, size.height * 0.7f), Size(size.width, size.height))
-                if (tool == PetTool.Wash) {
-                    drawRoundRect(Pal.ink, Offset(90 * u, 190 * u), Size(226 * u, 80 * u), androidx.compose.ui.geometry.CornerRadius(30 * u))
-                    drawRoundRect(hex(0xEAF6FF), Offset(94 * u, 194 * u), Size(218 * u, 72 * u), androidx.compose.ui.geometry.CornerRadius(28 * u))
-                    drawRect(hex(0x9BD3FF), Offset(100 * u, 200 * u), Size(206 * u, 18 * u))
-                }
-            }
+            Backdrop("mv_room")
             // the pet
             val t = rememberInfiniteTransition(label = "pet")
             val breathe by t.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "breathe")
@@ -192,7 +181,8 @@ private fun PetCare(game: GameState) {
                 Modifier.align(Alignment.TopStart).offset((petCenter.x - 80).dp, (petCenter.y - 80).dp)
                     .graphicsLayer { translationY = -jumpAnim.value * 40 * density; scaleY = 1f + breathe * 0.04f; scaleX = 1f - breathe * 0.02f },
             ) { Px(pet.kind.sprite, 160.dp) }
-            for (b in bubbles) Box(Modifier.offset((b.x - 15).dp, (b.y - 15).dp).size(30.dp).background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(15.dp)).border(2.dp, hex(0x9BD3FF), RoundedCornerShape(15.dp)))
+            if (tool == PetTool.Wash) Px("tub", 118.dp, Modifier.align(Alignment.BottomCenter))   // the pet sits in the tub
+            for (b in bubbles) Px("bubble", 34.dp, Modifier.offset((b.x - 17).dp, (b.y - 17).dp))
             for ((i, h) in hearts.withIndex()) Txt("💖", 18 + i, modifier = Modifier.offset((h.x - 10).dp, (h.y - 30 - i * 3).dp))
             if (tool == PetTool.Feed) {
                 val at = food ?: foodHome

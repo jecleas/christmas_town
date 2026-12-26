@@ -274,9 +274,10 @@ private fun BalloonPop(game: GameState, setBusy: (Boolean) -> Unit, onExit: () -
             },
     ) {
         frame.let { }   // redraw every frame
+        Backdrop("bg_dance")
+        val balloon = Sprites.named("balloon")
         Canvas(Modifier.fillMaxSize()) {
             val u = density
-            drawRect(Brush.verticalGradient(listOf(hex(0x3A1F5C), hex(0x7A2E6E))))
             // disco sparkles
             for (i in 0 until 24) {
                 val a = 0.3f + 0.3f * sin(t * 3f + i)
@@ -285,12 +286,8 @@ private fun BalloonPop(game: GameState, setBusy: (Boolean) -> Unit, onExit: () -
             for (b in balloons) {
                 val c = Offset(b.cx(t) * u, b.y(t) * u)
                 val body = if (b.gold) Pal.gold else balloonColors[b.color]
-                drawLine(Pal.ink, c + Offset(0f, 34 * u), c + Offset(sin(t * 4f + b.wobble) * 6 * u, 70 * u), 2 * u)
-                drawOval(Pal.ink, c - Offset(28 * u, 34 * u), Size(56 * u, 68 * u))
-                drawOval(body, c - Offset(25 * u, 31 * u), Size(50 * u, 62 * u))
-                drawOval(Color.White.copy(alpha = 0.6f), c - Offset(16 * u, 22 * u), Size(10 * u, 16 * u))
-                drawRect(Pal.ink, c + Offset(-4 * u, 32 * u), Size(8 * u, 5 * u))
-                if (b.gold) drawCircle(Color.White, 3 * u, c + Offset(10 * u, -12 * u))
+                picture(balloon, c - Offset(45 * u, 42 * u), Size(90 * u, 117 * u), recolour(body, 1.45f))
+                if (b.gold) drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.8f), Color.Transparent), c + Offset(10 * u, -12 * u), 12 * u), 12 * u, c + Offset(10 * u, -12 * u))
             }
             for (p in bursts) {
                 val k = (t - p.at) / 0.6f
@@ -606,14 +603,11 @@ private fun SceneView(game: GameState, scene: Scene, st: Float) {
     val fade = (st / 0.5f).coerceIn(0f, 1f)
     val p = (st / SCENE_SECONDS).coerceIn(0f, 1f)
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade }) {
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            val groundY = SCREEN_H * 0.74f * u
-            drawRect(hex(scene.sky))
-            if (scene.sky == 0x1D2B53L) for (i in 0 until 20) drawRect(Color.White.copy(alpha = 0.5f + 0.5f * sin(st * 2f + i)), Offset(((i * 89) % 390) * u, ((i * 37) % 150) * u), Size(2 * u, 2 * u))
-            drawRect(hex(scene.ground), Offset(0f, groundY), Size(size.width, size.height - groundY))
-            drawLine(Pal.ink.copy(alpha = 0.3f), Offset(0f, groundY), Offset(size.width, groundY), 2 * u, cap = StrokeCap.Square)
-        }
+        // painted stages: snowy country by day or night, or a cosy room (dimmed at night)
+        val night = scene.sky == 0x1D2B53L; val outside = scene.ground == 0xF4F8FFL; val spooky = scene.ground == 0x3A2A4AL
+        Backdrop(if (spooky || outside && night) "mv_night" else if (outside) "mv_day" else "mv_room")
+        if (spooky) Box(Modifier.fillMaxSize().background(hex(0x7A3FA0).copy(alpha = 0.4f)))
+        else if (night && !outside) Box(Modifier.fillMaxSize().background(hex(0x46286E).copy(alpha = 0.3f)))
         if (scene.snow) Snow(game.now, count = 25)
         val sled = scene.actors.firstOrNull { it.sprite == "santa_sleigh" }; val deer = scene.actors.firstOrNull { it.sprite == "reindeer" }
         val flying = sled != null && deer != null

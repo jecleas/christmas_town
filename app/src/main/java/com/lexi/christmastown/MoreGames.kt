@@ -273,12 +273,12 @@ fun heartPath(p: Offset, s: Float) = Path().apply {
 
 private enum class GingerPhase { Build, Ice, Candy, Done }
 private enum class Piece(val label: String, val target: Rect) {
-    Base("Plate", Rect(40f, 200f, 360f, 226f)),
-    Walls("Walls", Rect(90f, 110f, 310f, 200f)),
-    Roof("Roof", Rect(70f, 30f, 330f, 116f)),
-    Door("Door", Rect(176f, 140f, 224f, 200f)),
+    Base("Plate", Rect(40f, 194f, 360f, 236f)),
+    Walls("Walls", Rect(90f, 100f, 310f, 212f)),
+    Roof("Roof", Rect(62f, 6f, 338f, 116f)),
+    Door("Door", Rect(175f, 146f, 227f, 212f)),
 }
-private val trayStart = mapOf(Piece.Base to Offset(10f, 300f), Piece.Walls to Offset(10f, 250f), Piece.Roof to Offset(150f, 250f), Piece.Door to Offset(330f, 280f))
+private val trayStart = mapOf(Piece.Base to Offset(10f, 325f), Piece.Walls to Offset(10f, 256f), Piece.Roof to Offset(160f, 256f), Piece.Door to Offset(340f, 280f))
 private const val ICE_RUB = 700f
 
 @Composable
@@ -323,6 +323,7 @@ fun GingerbreadGame(game: GameState, onExit: () -> Unit) {
                     }
                 },
         ) {
+            val sweets = listOf("gb_red", "gb_green", "gb_yellow", "gb_mint").map { Sprites.named(it) }
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
                 // tray line + ghosts of where pieces go
@@ -332,12 +333,9 @@ fun GingerbreadGame(game: GameState, onExit: () -> Unit) {
                 if (phase >= GingerPhase.Ice) drawIcing(Piece.Roof.target, (iced / ICE_RUB).coerceAtMost(1f))
                 for ((x, y, k) in candies) {
                     val c = Offset(x * u, y * u)
-                    when (k) {
-                        0 -> { drawCircle(Pal.ink, 9 * u, c); drawCircle(hex(0xE5394B), 7 * u, c); drawCircle(Color.White, 2.5f * u, c + Offset(-2 * u, -2 * u)) }
-                        1 -> { drawCircle(Pal.ink, 9 * u, c); drawCircle(hex(0x3FAF5A), 7 * u, c); drawCircle(Color.White, 2.5f * u, c + Offset(-2 * u, -2 * u)) }
-                        2 -> { drawRoundRect(Pal.ink, c - Offset(10 * u, 5 * u), Size(20 * u, 10 * u), CornerRadius(4 * u)); drawRoundRect(hex(0xFFCC4D), c - Offset(8 * u, 3 * u), Size(16 * u, 6 * u), CornerRadius(3 * u)) }
-                        else -> drawPath(starPath(c, 9 * u, 4 * u), hex(0xFF8FB0))
-                    }
+                    val img = sweets[k % sweets.size]
+                    val w = if (k == 2) 36f else 25f
+                    picture(img, c - Offset(w / 2 * u, w / 2 * img.height / img.width * u), Size(w * u, w * img.height / img.width * u))
                 }
             }
             // pieces still in the tray can be dragged
@@ -371,37 +369,22 @@ fun GingerbreadGame(game: GameState, onExit: () -> Unit) {
     }
 }
 
+private val Piece.art get() = when (this) { Piece.Base -> "gb_base"; Piece.Walls -> "gb_walls"; Piece.Roof -> "gb_roof"; Piece.Door -> "gb_door" }
+
 private fun DrawScope.drawPieceScaled(p: Piece, k: Float) = drawPiece(p, Offset.Zero, ghost = false, k = k)
 
-private fun DrawScope.drawPiece(p: Piece, at: Offset, ghost: Boolean = false, k: Float = 1f) {
-    val u = density * k
-    val w = p.target.width * u; val h = p.target.height * u
-    val dough = if (ghost) Color.Black.copy(alpha = 0.12f) else hex(0xB8763A)
-    val edge = if (ghost) Color.Black.copy(alpha = 0.2f) else Pal.ink
-    when (p) {
-        Piece.Base -> { drawRoundRect(edge, at, Size(w, h), CornerRadius(8 * u)); drawRoundRect(if (ghost) dough else Color.White, at + Offset(3 * u, 3 * u), Size(w - 6 * u, h - 6 * u), CornerRadius(6 * u)) }
-        Piece.Walls -> {
-            drawRect(edge, at, Size(w, h)); drawRect(dough, at + Offset(3 * u, 3 * u), Size(w - 6 * u, h - 6 * u))
-            if (!ghost) for (wx in listOf(0.15f, 0.7f)) { drawRect(Pal.ink, at + Offset(w * wx, h * 0.25f), Size(w * 0.15f, h * 0.3f)); drawRect(hex(0xFFCC4D), at + Offset(w * wx + 3 * u, h * 0.25f + 3 * u), Size(w * 0.15f - 6 * u, h * 0.3f - 6 * u)) }
-        }
-        Piece.Roof -> {
-            val path = Path().apply { moveTo(at.x, at.y + h); lineTo(at.x + w / 2, at.y); lineTo(at.x + w, at.y + h); close() }
-            drawPath(path, dough); drawPath(path, edge, style = Stroke(3 * u))
-        }
-        Piece.Door -> { drawRoundRect(edge, at, Size(w, h), CornerRadius(w / 2, w / 2)); drawRoundRect(if (ghost) dough else hex(0x8A5A3A), at + Offset(3 * u, 3 * u), Size(w - 6 * u, h - 3 * u), CornerRadius(w / 2, w / 2)) }
-    }
-}
+private fun DrawScope.drawPiece(p: Piece, at: Offset, ghost: Boolean = false, k: Float = 1f) =
+    picture(Sprites.named(p.art), at, Size(p.target.width * density * k, p.target.height * density * k), if (ghost) ColorFilter.tint(Color.Black.copy(alpha = 0.14f), BlendMode.SrcIn) else null)
 
+/** Dollops of icing piped up one side of the roof and down the other. */
 private fun DrawScope.drawIcing(roof: Rect, frac: Float) {
-    val u = density
-    val l = Offset(roof.left * u, roof.bottom * u); val top = Offset(roof.center.x * u, roof.top * u); val r = Offset(roof.right * u, roof.bottom * u)
-    val n = 24
-    val shown = (n * frac).toInt()
-    for (i in 0 until shown) {
+    val u = density; val dollop = Sprites.named("gb_icing")
+    val l = Offset(roof.left + 8, roof.bottom - 8) * u; val top = Offset(roof.center.x, roof.top + 8) * u; val r = Offset(roof.right - 8, roof.bottom - 8) * u
+    val n = 21
+    for (i in 0 until (n * frac).toInt()) {
         val t = i / (n - 1f)
         val p = if (t < 0.5f) l + (top - l) * (t * 2) else top + (r - top) * ((t - 0.5f) * 2)
-        drawCircle(Color.White, 7 * u, p)
-        if (i % 3 == 1) drawRoundRect(Color.White, p + Offset(-2.5f * u, 0f), Size(5 * u, 12 * u), CornerRadius(2.5f * u))
+        sprite(dollop, p - Offset(13 * u, 15 * u), 25 * u)
     }
 }
 
@@ -505,10 +488,9 @@ private fun TreeGame(game: GameState, setPlaying: (Boolean) -> Unit) {
                     ) { c, d -> c.consume(); drag.value(false, c.position / density, d / density, false) }
                 },
         ) {
+            Backdrop("mv_night")
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
-                drawRect(Brush.verticalGradient(listOf(hex(0x1D2B53), hex(0x3B4A8A))))
-                drawRect(Color.White, Offset(0f, 340 * u), Size(size.width, size.height))
                 // the tree: three layers
                 for ((i, layer) in listOf(Triple(40f, 150f, 70f), Triple(100f, 240f, 110f), Triple(170f, 335f, 150f)).withIndex()) {
                     val (top, bottom, half) = layer
@@ -657,47 +639,39 @@ private fun SnowballGame(game: GameState, setPlaying: (Boolean) -> Unit) {
                 },
         ) {
             frame.let { }   // redraw every frame
-            Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                drawRect(Brush.verticalGradient(listOf(hex(0xBFE3F7), hex(0xEAF6FF))))
-                for (i in 0 until 6) drawCircle(hex(0xDDEBF5), (50 + i * 7) * u, Offset((i * 83f) * u, 275 * u))
-                drawRect(Color.White, Offset(0f, 270 * u), Size(size.width, size.height))
-                for (i in 0 until 14) drawRect(hex(0xDDEBF5), Offset(((i * 61) % 400) * u, (290 + (i * 37) % 170) * u), Size(18 * u, 3 * u))
-            }
+            Backdrop("bg_park")
+            val fort = Sprites.named("fort"); val ball = Sprites.named("snowball")
             // friends popping up behind forts
             for ((i, f) in friends.value.withIndex()) {
                 val p = pops[i]
                 val up = running && t > p.upAt && t < p.downAt
                 val rise = if (up) ((t - p.upAt) / 0.2f).coerceAtMost(1f) else 0f
-                Box(Modifier.offset((fortX[i] - 45).dp, (fortY - 40 - 70 * rise).dp)) { ElfPx(f.look, 90.dp) }
+                Box(Modifier.offset((fortX[i] - 45).dp, (fortY - 16 - 58 * rise).dp)) { ElfPx(f.look, 90.dp) }
                 if (t - p.hitAt < 0.9f) Txt(p.line, 13, align = TextAlign.Center, modifier = Modifier.offset((fortX[i] - 60).dp, (fortY - 150).dp).width(120.dp).panel(Color.White).padding(3.dp))
                 if (t - p.hitAt < 0.6f) Txt("💥", 34, modifier = Modifier.offset((fortX[i] - 18).dp, (fortY - 95).dp))
             }
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
                 for (x in fortX) {
-                    drawRoundRect(Pal.ink, Offset((x - 62) * u, (fortY + 10) * u), Size(124 * u, 64 * u), CornerRadius(26 * u))
-                    drawRoundRect(hex(0xEAF4FB), Offset((x - 59) * u, (fortY + 13) * u), Size(118 * u, 58 * u), CornerRadius(24 * u))
-                    drawRoundRect(hex(0xC6DDF0), Offset((x - 59) * u, (fortY + 46) * u), Size(118 * u, 25 * u), CornerRadius(10 * u))
-                    for (k in 0..2) drawCircle(hex(0xC6DDF0), 9 * u, Offset((x - 34 + k * 34) * u, (fortY + 26) * u))
+                    picture(fort, Offset((x - 66) * u, (fortY - 8) * u), Size(132 * u, 90 * u))
                 }
                 // your snowballs flying from the bottom
                 for (th in throws) {
                     val k = ((t - th.born) / 0.28f).coerceIn(0f, 1f)
                     val from = Offset(203f, 470f)
                     val p = from + (th.to - from) * k - Offset(0f, sin(k * Math.PI.toFloat()) * 60f)
-                    drawCircle(Pal.ink, (14 - 6 * k) * u, p * u); drawCircle(Color.White, (12 - 6 * k) * u, p * u)
+                    val r = (15 - 6 * k) * u; picture(ball, p * u - Offset(r, r), Size(r * 2, r * 2))
                 }
                 // snowballs coming at you: they grow, tap them!
                 for (s in incoming) {
                     val k = ((t - s.born) / 1.5f).coerceIn(0f, 1f)
                     val r = (10 + 40 * k) * u
                     drawCircle(Pal.red.copy(alpha = 0.35f), r + 6 * u, Offset(s.x * u, s.y * u))
-                    drawCircle(Pal.ink, r, Offset(s.x * u, s.y * u)); drawCircle(Color.White, r - 3 * u, Offset(s.x * u, s.y * u))
+                    picture(ball, Offset(s.x * u - r, s.y * u - r), Size(r * 2, r * 2))
                 }
                 if (t < splatUntil) {
                     val a = ((splatUntil - t) / 1f).coerceIn(0f, 1f)
-                    for (i in 0 until 9) drawCircle(Color.White.copy(alpha = 0.92f * a), (50 + (i * 23) % 50) * u, Offset((120 + (i * 61) % 180) * u, (180 + (i * 47) % 160) * u))
+                    for (i in 0 until 9) { val r = (50 + (i * 23) % 50) * u; sprite(ball, Offset((120 + (i * 61) % 180) * u - r, (180 + (i * 47) % 160) * u - r), r * 2, 0.92f * a) }
                 }
             }
             if (t < splatUntil) Txt("SPLAT! Got you! 😆", 24, Pal.blue, modifier = Modifier.align(Alignment.Center))
@@ -764,6 +738,7 @@ fun DeliveryScreen(game: GameState) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(hex(0x0E1633), hex(0x2B3A75))))) {
+        Backdrop("bg_sky")
         val h = maxHeight.value
         val w = maxWidth.value
         val roofY = h - 230f          // top of the houses (their chimneys)
@@ -832,8 +807,6 @@ fun DeliveryScreen(game: GameState) {
             val shake = if (elapsed < bonkUntil) sin(elapsed * 60f) * 4f else 0f
             Canvas(Modifier.fillMaxSize()) {
                 val u = density
-                drawCircle(hex(0xFFF3B0), 36 * u, Offset(size.width * 0.82f, 150 * u))
-                for (i in 0 until 40) drawRect(Color.White, Offset(((i * 131) % 1000) / 1000f * size.width, ((i * 71) % 500) / 1000f * size.height), Size(3 * u, 3 * u))
                 // houses
                 val first = floor((world - 300f) / HOUSE_GAP).toInt() - 1
                 for (i in first..first + 4) {
@@ -873,7 +846,7 @@ fun DeliveryScreen(game: GameState) {
             Txt(if (christmas) "🌟 Christmas Eve 🌟" else "🛷 Present Delivery", 26, Color.White)
             Txt("Delivered $delivered / $target", 22, hex(0xFFCC4D))
             Txt(message, 17, Color.White, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp))
-            if (flight.foggy) Txt(if ("Rudolph" in team) "🔴 Rudolph's nose lights the way!" else "🌫️ Foggy night! Hitch Rudolph to light the way", 14, hex(0xFF8FB0))
+            if (flight.foggy) Txt(if ("Rudolph" in team) "🔴 Rudolph's nose lights the way!" else "🌫️ Foggy night! Hitch Rudolph to light the way", 14, hex(0xFFB3C8), modifier = Modifier.background(hex(0x0E1633).copy(alpha = 0.65f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         if (!christmas) {
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {

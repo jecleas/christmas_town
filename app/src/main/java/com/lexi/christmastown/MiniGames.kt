@@ -222,15 +222,8 @@ private fun BakeTiming(cookie: Cookie, onDone: (Boolean) -> Unit) {
     val heat by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Reverse), label = "heat")
     Txt("Take it out when the bar is in the ⭐ golden zone!", 18, align = TextAlign.Center)
     Box(Modifier.size(200.dp, 190.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val u = density
-            drawRect(Pal.ink, Offset(0f, 0f), Size(200 * u, 190 * u))
-            drawRect(hex(0xC9CED8), Offset(4 * u, 4 * u), Size(192 * u, 182 * u))
-            drawRect(Pal.ink, Offset(22 * u, 52 * u), Size(156 * u, 110 * u))
-            drawRect(lerp(hex(0xFF9A3C), hex(0xFF5A2A), heat), Offset(26 * u, 56 * u), Size(148 * u, 102 * u))
-            for (i in 0..3) drawRect(Pal.red, Offset((30 + i * 40) * u, 16 * u), Size(18 * u, 18 * u))
-        }
-        Bob(3f, 300) { Px(cookie.sprite, 64.dp, alpha = 1f) }
+        Px("oven", 190.dp)
+        Box(Modifier.offset(y = 24.dp)) { Bob(2f, 300) { Px(cookie.sprite, 44.dp, alpha = 1f) } }
     }
     Box(Modifier.size(320.dp, 30.dp).clip(RoundedCornerShape(6.dp)).background(Brush.horizontalGradient(listOf(hex(0xF6EEDC), hex(0xE3A35A), hex(0x6B3A1E)))).border(3.dp, Pal.ink, RoundedCornerShape(6.dp))) {
         Box(Modifier.offset(x = 320.dp * 0.55f).width(320.dp * 0.25f).fillMaxHeight().background(hex(0xFFCC4D).copy(alpha = 0.75f)))
@@ -269,11 +262,7 @@ private fun DrawScope.drawTopping(t: Top) {
             val o = p + Offset((rnd.nextFloat() - 0.5f) * 30 * u, (rnd.nextFloat() - 0.5f) * 30 * u)
             rotate(rnd.nextFloat() * 180f, o) { drawRoundRect(sprinkleColors[rnd.nextInt(sprinkleColors.size)], o - Offset(5 * u, 1.5f * u), Size(10 * u, 3 * u), CornerRadius(1.5f * u)) }
         }
-        Topping.Candy -> {
-            drawCircle(Pal.ink, 11 * u, p)
-            drawCircle(if (rnd.nextBoolean()) hex(0xE5394B) else hex(0x3FAF5A), 9 * u, p)
-            drawCircle(Color.White.copy(alpha = 0.7f), 3 * u, p + Offset(-3 * u, -3 * u))
-        }
+        Topping.Candy -> sprite(Sprites.named(if (rnd.nextBoolean()) "gb_red" else "gb_green"), p - Offset(12 * u, 12 * u), 24 * u)
         Topping.Star -> drawPath(star(p, 14 * u, 6 * u), hex(0xFFCC4D)).also { drawPath(star(p, 14 * u, 6 * u), Pal.ink, style = Stroke(1.5f * u)) }
         Topping.Heart -> {
             val path = Path().apply {

@@ -147,13 +147,8 @@ private fun ReindeerCare(game: GameState, name: String, onBack: () -> Unit) {
                 }
                 .pointerInput(name) { detectTapGestures { if (tool != CareTool.Feed || bites < 0) { say = reindeerLines.random(); Audio.play(Sfx.SleighBells) } } },
         ) {
+            Backdrop("bg_stable")
             Canvas(Modifier.fillMaxSize()) {
-                val u = density
-                drawRect(hex(0x6C4A3A))
-                var x = 0f
-                while (x < size.width) { drawRect(hex(0x5E3E30), Offset(x, 0f), Size(4 * u, size.height * 0.72f)); x += 34 * u }
-                drawRect(hex(0xE8C77A), Offset(0f, size.height * 0.72f), Size(size.width, size.height))
-                for (i in 0 until 30) drawRect(hex(0xC9A050), Offset(((i * 53) % 400) * u, size.height * 0.74f + ((i * 29) % 70) * u), Size(14 * u, 2 * u))
                 if (tool == CareTool.Wash && wash != WashStep.Idle) drawRect(hex(0x7EC8F0).copy(alpha = 0.25f))
             }
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp)) {
@@ -163,7 +158,7 @@ private fun ReindeerCare(game: GameState, name: String, onBack: () -> Unit) {
                 val sparkles = (rubbed / 50).toInt().coerceAtMost(9)
                 for (i in 0 until sparkles) Txt("✨", 20, modifier = Modifier.offset((70 + (i * 41) % 260).dp, (60 + (i * 37) % 150).dp))
             }
-            for (b in bubbles) Box(Modifier.offset((b.x - 16).dp, (b.y - 16).dp).size(32.dp).background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(16.dp)).border(2.dp, hex(0x9BD3FF), RoundedCornerShape(16.dp)))
+            for (b in bubbles) Px("bubble", 36.dp, Modifier.offset((b.x - 18).dp, (b.y - 18).dp))
             drops?.let { d -> Txt("🚿", 40, modifier = Modifier.offset((d.x - 24).dp, (d.y - 60).dp)) }
             if (bites >= 0) {
                 Box(Modifier.align(Alignment.CenterStart).padding(start = 8.dp).squish {

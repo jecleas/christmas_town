@@ -82,8 +82,9 @@ def main(src, only):
             s = min(W / c.width, H / c.height) * 0.98
             c = c.resize((max(1, round(c.width * s)), max(1, round(c.height * s))), Image.LANCZOS)
             o = Image.new("RGBA", (W, H)); o.paste(c, ((W - c.width) // 2, H - c.height if name in FLOOR else (H - c.height) // 2))
+            if sheet in ("U", "Y"): o = o.crop(o.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox())   # drawn to exact sizes, so no margins
             o.save(os.path.join(OUT, name + ".webp"), quality=88, method=3); n += 1
-    for bg in ("bg_home", "bg_kitchen", "bg_market", "bg_park", "bg_night", "bg_bank", "bg_cinema", "bg_restaurant", "bg_dance", "bg_rink", "bg_hill"):
+    for bg in ("bg_home", "bg_kitchen", "bg_market", "bg_park", "bg_night", "bg_bank", "bg_cinema", "bg_restaurant", "bg_dance", "bg_rink", "bg_hill", "bg_sky", "bg_stable", "mv_day", "mv_night", "mv_room"):
         f = os.path.join(src, bg, "s.img")
         if os.path.exists(f) and (not only or bg in only):
             i = Image.open(f).convert("RGB"); i.thumbnail((760, 1360)); i.save(os.path.join(OUT, bg + ".webp"), quality=80, method=3); n += 1

@@ -222,5 +222,33 @@
    "roof_naughty",
    "window"
   ]
+ ],
+ "U": [
+  "M",
+  [
+   "gb_walls",
+   "gb_roof",
+   "gb_door",
+   "gb_base",
+   "gb_red",
+   "gb_green",
+   "gb_yellow",
+   "gb_mint",
+   "gb_icing"
+  ]
+ ],
+ "Y": [
+  "M",
+  [
+   "rd_blanket",
+   "rd_scarf",
+   "rd_collar",
+   "rd_light",
+   "oven",
+   "tub",
+   "fort",
+   "snowball",
+   "bubble"
+  ]
  ]
 }

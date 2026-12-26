@@ -174,30 +174,26 @@ object Sprites {
 /** Where the nose is on the reindeer picture (parts of its width and height). */
 val REINDEER_NOSE = Offset(0.281f, 0.455f)
 
-/** Decorations painted onto the reindeer picture, and Rudolph's red nose. */
+/** Decorations put on the reindeer picture, and Rudolph's red nose. */
 private fun DrawScope.reindeerExtras(decos: Set<Deco>, rudolph: Boolean) {
     val w = size.width; val h = size.height; val k = w / 320f
     fun p(x: Float, y: Float) = Offset(x * w, y * h)
-    fun shape(vararg q: Pair<Float, Float>) = Path().apply { q.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * w, y * h) else lineTo(x * w, y * h) }; close() }
-    fun fill(path: Path, c: Color) { drawPath(path, c); drawPath(path, androidx.compose.ui.graphics.lerp(c, Color(0xFF5A2A3A), 0.45f), style = Stroke(3.4f * k, join = StrokeJoin.Round)) }
-    val red = Color(0xFFF2607A); val gold = Color(0xFFFFCB57)
-    if (Deco.Blanket in decos) {
-        fill(shape(0.53f to 0.545f, 0.60f to 0.535f, 0.685f to 0.55f, 0.70f to 0.74f, 0.61f to 0.765f, 0.525f to 0.745f), red)
-        drawLine(gold, p(0.53f, 0.715f), p(0.698f, 0.715f), 5f * k)
-        drawCircle(Color.White, 7f * k, p(0.612f, 0.63f))
-    }
-    if (Deco.Scarf in decos) {
-        fill(shape(0.44f to 0.57f, 0.50f to 0.575f, 0.50f to 0.80f, 0.445f to 0.80f), red); drawLine(Color.White, p(0.45f, 0.75f), p(0.495f, 0.75f), 6f * k)
-        fill(shape(0.365f to 0.55f, 0.51f to 0.525f, 0.515f to 0.62f, 0.37f to 0.645f), red); drawLine(Color.White, p(0.42f, 0.55f), p(0.425f, 0.625f), 6f * k)
-    }
-    if (Deco.Bells in decos) for ((x, y) in listOf(0.375f to 0.625f, 0.42f to 0.655f, 0.47f to 0.64f)) {
-        drawCircle(Color(0xFFB07A1E), 9.5f * k, p(x, y)); drawCircle(gold, 7f * k, p(x, y)); drawCircle(Color(0xFFB07A1E), 2f * k, p(x, y + 0.012f))
-    }
-    if (Deco.Lights in decos) for ((i, q) in listOf(0.285f to 0.05f, 0.30f to 0.14f, 0.355f to 0.16f, 0.565f to 0.05f, 0.545f to 0.14f, 0.465f to 0.16f, 0.50f to 0.21f).withIndex()) {
-        val c = listOf(red, gold, Color(0xFF7EC8F0), Color(0xFF6FD08C))[i % 4]
-        drawCircle(c.copy(alpha = 0.4f), 11f * k, p(q.first, q.second)); drawCircle(c, 6.5f * k, p(q.first, q.second)); drawCircle(Color.White, 2f * k, p(q.first - 0.006f, q.second - 0.008f))
+    fun put(name: String, x: Float, y: Float, pw: Float, ph: Float) = picture(Sprites.named(name), Offset(x * k, y * k), Size(pw * k, ph * k))
+    if (Deco.Blanket in decos) put("rd_blanket", 152f, 124f, 80f, 58f)
+    if (Deco.Scarf in decos) put("rd_scarf", 108f, 122f, 62f, 66f)
+    if (Deco.Bells in decos) put("rd_collar", 106f, if (Deco.Scarf in decos) 134f else 124f, 60f, 36f)
+    if (Deco.Lights in decos) for ((i, q) in listOf(0.285f to 0.05f, 0.30f to 0.14f, 0.355f to 0.18f, 0.565f to 0.05f, 0.545f to 0.14f, 0.465f to 0.18f).withIndex()) {
+        val c = listOf(Color(0xFFFF7A8C), Color(0xFFFFD25E), Color(0xFF8AD4FF), Color(0xFF86E0A0))[i % 4]
+        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.6f), Color.Transparent), p(q.first, q.second), 16f * k), 16f * k, p(q.first, q.second))
+        picture(Sprites.named("rd_light"), p(q.first, q.second) - Offset(6f * k, 9f * k), Size(12f * k, 21f * k), recolour(c, 1.25f))
     }
     if (rudolph) { val n = REINDEER_NOSE; drawCircle(Color(0xFFB3202F), 13f * k, p(n.x, n.y)); drawCircle(Color(0xFFFF3B4E), 11f * k, p(n.x, n.y)); drawCircle(Color.White.copy(alpha = 0.8f), 3f * k, p(n.x - 0.01f, n.y - 0.015f)) }
+}
+
+/** Repaints a picture in shades of [c], keeping its light and shadow. */
+fun recolour(c: Color, gain: Float = 1.3f): ColorFilter {
+    fun row(v: Float) = floatArrayOf(0.3f * v * gain, 0.59f * v * gain, 0.11f * v * gain, 0f, 0f)
+    return ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(row(c.red) + row(c.green) + row(c.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
 }
 
 /** A reindeer with its decorations. Rudolph's nose glows (and pulses). */
